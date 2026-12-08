@@ -61,6 +61,9 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .ib.del:hover{border-color:#dc2626;color:#dc2626}
 .add{width:100%;min-height:40px;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--act);font-weight:600}
 .add:hover{border-color:var(--act)}
+.addsec{border:2px dashed var(--act);border-radius:10px;padding:12px 14px;margin:0 0 10px}
+.addh{font-weight:700;color:var(--act);margin-bottom:2px}
+.chip.own{background:var(--act);color:#fff;border-color:var(--act)}
 .skr{display:grid;grid-template-columns:minmax(0,1fr) 90px 34px;gap:6px;align-items:center;margin-bottom:6px}
 .skr input[type=text]{padding:8px 9px;border:1px solid var(--line);border-radius:7px;background:var(--field);font-size:15px;width:100%}
 .skr input[type=range]{width:100%;accent-color:var(--act)}
@@ -68,8 +71,8 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .phprev{width:64px;height:64px;border-radius:50%;background:var(--field) center/cover;border:1px solid var(--line);flex:none}
 .phrow .ib{height:36px}
 .sw{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}
-.sw button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px var(--line)}
-.sw button.on{border-color:var(--panel);box-shadow:0 0 0 2px var(--ink)}
+.sw button:not(.chip){width:30px;height:30px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px var(--line)}
+.sw button.on:not(.chip){border-color:var(--panel);box-shadow:0 0 0 2px var(--ink)}
 .sw input[type=color]{width:34px;height:32px;border:1px solid var(--line);border-radius:6px;padding:2px;background:var(--panel)}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:4px 0 10px}
 .seg button{flex:1;min-height:36px;border:0;background:transparent;font-size:13px}
@@ -411,7 +414,7 @@ function renderEditor(){
    ${fld(`sections.${si}.entries.${ei}.title`,'Company / school / name')}<div class="row">${fld(`sections.${si}.entries.${ei}.subtitle`,'Role / major')}${fld(`sections.${si}.entries.${ei}.date`,'Dates','text','June 2021 - June 2023')}</div>${fld(`sections.${si}.entries.${ei}.details`,'Details','area','- What you did and the result')}</div>`).join('')}
   <button class="add" data-a="adden" data-i="${si}">+ Add entry</button>`);
  });
- h+=blk('add','Add a section',`<div class="sw">${PRESETS.map(([n,i])=>`<button class="chip" data-a="addsec" data-n="${esc(n)}" data-ic="${i}">+ ${esc(n)}</button>`).join('')}<button class="chip" data-a="addsec" data-n="New section" data-ic="doc">+ Custom</button></div>`);
+ h+=`<div class="addsec"><div class="addh">+ Add a section</div><div class="hint">Pick a ready-made section, or make your own with any name.</div><div class="sw">${PRESETS.filter(([n])=>!d.sections.some(s=>s.title.toLowerCase()===n.toLowerCase())).map(([n,i])=>`<button class="chip" data-a="addsec" data-n="${esc(n)}" data-ic="${i}">+ ${esc(n)}</button>`).join('')}<button class="chip own" data-a="addcustom">+ My own section...</button></div></div>`;
  h+=blk('st','Style',`<div class="hint">Template: <b>${esc(t.name)}</b></div>
  <div class="f" style="font-size:12.5px;color:var(--mut)">Colour</div><div class="sw">${SWATCHES.map(c=>`<button data-a="accent" data-c="${c}" class="${a===c?'on':''}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}<input type="color" data-a="accentpick" value="${a}" aria-label="Custom colour"></div>
  <label class="f">Font<select data-a="font">${FONTS.map(([v,n])=>`<option value="${esc(v)}"${S.font===v?' selected':''}>${n}</option>`).join('')}</select></label>
@@ -441,6 +444,7 @@ ed.addEventListener('change',e=>{
  if(a==='font'){S.font=e.target.value;save();renderCV();renderTplBar()}
  if(a==='accentpick')renderEditor();
 });
+function addSection(title,ic){const d=S.data;d.sections.push({title,icon:ic,entries:[{title:'',subtitle:'',date:'',details:''}]});const id='s'+(d.sections.length-1);openSet.add(id);changed(true);const el=ed.querySelector(`details[data-id="${id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.querySelector('input[data-p$=".entries.0.title"]')?.focus({preventScroll:true})}toast(`Added "${title}". Fill it in below; it shows on the CV right away.`)}
 const mv=(arr,i,dir)=>{const j=i+dir;if(j<0||j>=arr.length)return false;[arr[i],arr[j]]=[arr[j],arr[i]];return true};
 ed.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;
@@ -455,7 +459,8 @@ ed.addEventListener('click',async e=>{
   case 'enup':case 'endown':if(mv(d.sections[i].entries,j,a==='enup'?-1:1))changed(true);break;
   case 'secup':case 'secdown':{const di=a==='secup'?-1:1;if(mv(d.sections,i,di)){const o=openSet.has('s'+i);openSet.delete('s'+i);if(o)openSet.add('s'+(i+di));changed(true)}break}
   case 'delsec':if(await ask('Delete this section?',`"${esc(d.sections[i].title)}" and its entries will be removed.`))d.sections.splice(i,1),changed(true);break;
-  case 'addsec':d.sections.push({title:b.dataset.n,icon:b.dataset.ic,entries:[{title:'',subtitle:'',date:'',details:''}]});openSet.add('s'+(d.sections.length-1));changed(true);break;
+  case 'addsec':addSection(b.dataset.n,b.dataset.ic);break;
+  case 'addcustom':{const n=await ask('New section',`<label class="f">Section name<input id="tplName" placeholder="e.g. Volunteer Work, Publications, Hobbies"></label><label class="f">Icon<select id="secIcon">${Object.keys(IC).filter(k=>!['cal','phone','mail','pin','link'].includes(k)).map(k=>`<option value="${k}">${k}</option>`).join('')}</select></label>`,true,()=>$('#secIcon').value);if(n!==false)addSection(n.v||'New section',n.x||'doc');break}
   case 'accent':S.accent=b.dataset.c;save();renderCV();renderTplBar();renderEditor();break;
   case 'dens':S.density=+b.dataset.v;save();renderCV();renderTplBar();renderEditor();break;
   case 'savetpl':{const n=await ask('Save as my template',`<label class="f">Name<input id="tplName" value="${esc(tplById(S.tpl).name)} (mine)"></label>`,true);if(n!==false){S.custom.push({name:n||'My template',tpl:S.tpl,accent:S.accent||look().a,font:S.font,density:S.density});save();renderTplBar();toast('Saved. It now appears in the template bar.')}break}
@@ -478,13 +483,13 @@ $('#fPhoto').addEventListener('change',e=>{
 });
 
 /* ---------- modal / toast ---------- */
-function ask(title,body,input){return new Promise(res=>{
+function ask(title,body,input,extra){return new Promise(res=>{
  $('#mT').textContent=title;$('#mB').innerHTML=body;$('#modal').classList.add('on');
  const inp=$('#tplName');(inp||$('#mGo')).focus();
  const done=v=>{$('#modal').classList.remove('on');$('#mGo').onclick=$('#mNo').onclick=null;document.removeEventListener('keydown',kd);res(v)};
  const kd=e=>{if(e.key==='Escape')done(false);if(e.key==='Enter')$('#mGo').click()};
  document.addEventListener('keydown',kd);
- $('#mGo').onclick=()=>done(input?($('#tplName')?.value.trim()??''):true);$('#mNo').onclick=()=>done(false);
+ $('#mGo').onclick=()=>{const v=input?($('#tplName')?.value.trim()??''):true;done(extra?{v,x:extra()}:v)};$('#mNo').onclick=()=>done(false);
 })}
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3200)}
 
