@@ -359,7 +359,7 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
     </form>
   </div>
 </section>
-<section class="home" id="home" hidden aria-label="All my CVs"><div class="hwrap"><div class="hhead"><h1>My CVs</h1><span id="hcount"></span><button class="btn pri" id="hNew">+ New CV</button></div><div class="hgrid" id="hgrid"></div><p class="hint">Your CVs are saved in this browser only. To keep them safe or move them to another computer, use "Back up all CVs" in the Data section of the editor.</p></div></section>
+<section class="home" id="home" hidden aria-label="All my CVs"><div class="hwrap"><div class="hhead"><h1>My CVs</h1><span id="hcount"></span><button class="btn pri" id="hNew">+ New CV</button></div><div class="hgrid" id="hgrid"></div><p class="hint" id="hnote"></p></div></section>
 <div class="modal" id="modal"><div><h3 id="mT"></h3><div id="mB"></div><div class="acts"><button id="mNo">Cancel</button><button class="go" id="mGo">OK</button></div></div></div>
 <div class="modal" id="crop"><div class="cropbox"><h3>Adjust photo</h3><div class="cropv" id="cropv"><img id="cropimg" alt=""></div><div class="cropz"><span>Zoom</span><input type="range" id="cropz" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></div><div class="hint">Drag the photo to move your face into the circle.</div><div class="acts"><button id="cNo">Cancel</button><button class="go" id="cGo">Use photo</button></div></div></div>
 <input type="file" id="fPhoto" accept="image/*" hidden>
@@ -439,7 +439,7 @@ const catOf=p=>{p=' '+String(p||'').toLowerCase()+' ';if(!p.trim())return GENERA
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S={data:clone(SAMPLE),tpl:'sidebar',accent:'',font:'',density:1,custom:[]};
 S.docs=[];S.cur='';
-try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);if(v&&Array.isArray(v.docs)&&v.docs.length){S.docs=v.docs;S.cur=v.cur;S.custom=v.custom||[];const d=S.docs.find(x=>x.id===S.cur)||S.docs[0];S.cur=d.id;Object.assign(S,{data:d.data,tpl:d.tpl||'sidebar',accent:d.accent||'',font:d.font||'',density:d.density||1})}else if(v&&v.data)S=Object.assign(S,v)}}catch(e){}
+try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);if(v&&Array.isArray(v.docs)&&v.docs.length){S.owner=v.owner||null;S.docs=v.docs;S.cur=v.cur;S.custom=v.custom||[];const d=S.docs.find(x=>x.id===S.cur)||S.docs[0];S.cur=d.id;Object.assign(S,{data:d.data,tpl:d.tpl||'sidebar',accent:d.accent||'',font:d.font||'',density:d.density||1})}else if(v&&v.data)S=Object.assign(S,v)}}catch(e){}
 const norm=d=>{d=Object.assign(clone(BLANK),d||{});d.skills=Array.isArray(d.skills)?d.skills:[];d.sections=Array.isArray(d.sections)?d.sections.map(s=>({title:s.title||'',icon:s.icon||'doc',entries:Array.isArray(s.entries)?s.entries.map(e=>Object.assign({title:'',subtitle:'',date:'',details:''},e)):[]})):[];for(const k of ['name','position','photo','photoSrc','dob','gender','phone','email','address','link','profile'])d[k]=String(d[k]??'');return d};
 S.data=norm(S.data);if(!Array.isArray(S.custom))S.custom=[];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -450,7 +450,7 @@ function syncCur(){const d=curDoc();if(d)Object.assign(d,snap(),{updated:Date.no
 function loadDoc(id){syncCur();const d=S.docs.find(x=>x.id===id);if(!d)return;S.cur=id;S.data=norm(clone(d.data));S.tpl=d.tpl||'sidebar';S.accent=d.accent||'';S.font=d.font||'';S.density=d.density||1}
 const docName=d=>{if(d.name)return d.name;const p=plain(d.data&&d.data.position||'').trim(),n=plain(d.data&&d.data.name||'').trim();return [p,n].filter(Boolean).join(' - ')||'Untitled CV'};
 function newDoc(name,data,look){syncCur();const id=uid();S.docs.push({id,name:name||'',data:norm(data),tpl:look?.tpl||S.tpl,accent:look?.accent??S.accent,font:look?.font??S.font,density:look?.density||S.density,updated:Date.now()});loadDoc(id);return id}
-let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{syncCur();localStorage.setItem(KEY,JSON.stringify({docs:S.docs,cur:S.cur,custom:S.custom}))}catch(e){toast('Could not save in this browser (storage full or blocked).')}try{cloudPush()}catch(e){toast('Could not save in this browser (storage full or blocked).')}},300)};
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{syncCur();localStorage.setItem(KEY,JSON.stringify({docs:S.docs,cur:S.cur,custom:S.custom,owner:(typeof user!=='undefined'&&user)?user.id:(S.owner||null)}))}catch(e){toast('Could not save in this browser (storage full or blocked).')}try{cloudPush()}catch(e){toast('Could not save in this browser (storage full or blocked).')}},300)};
 
 const tplById=id=>TEMPLATES.find(t=>t.id===id)||TEMPLATES[0];
 const look=()=>{const t=tplById(S.tpl);const a=S.accent||t.accent;return{t,a,font:S.font||t.font}};
@@ -533,7 +533,7 @@ function renderEditor(){
  <label class="f">Font<select data-a="font">${FONTS.map(([v,n])=>`<option value="${esc(v)}"${S.font===v?' selected':''}>${n}</option>`).join('')}</select></label>
  <div class="f" style="font-size:12.5px;color:var(--mut)">Text size (use Compact to fit one page)</div><div class="seg">${[[0.92,'Compact'],[1,'Normal'],[1.07,'Large']].map(([v,n])=>`<button data-a="dens" data-v="${v}" class="${S.density===v?'on':''}">${n}</button>`).join('')}</div>
  <button class="add" data-a="savetpl">Save this look as my template</button>`);
- h+=blk('dt','Data',`<div class="hint">Your CV is saved automatically in this browser. Use a backup file or your private link to move it to another computer.</div><div class="sw"><button class="chip" data-a="json">Save this CV (.json)</button><button class="chip" data-a="jsonall">Back up all CVs</button><button class="chip" data-a="load">Load data</button><button class="chip" data-a="link">Copy my private link</button><button class="chip" data-a="sample">Load sample CV</button><button class="chip" data-a="blank">Start blank</button></div>`);
+ h+=blk('dt','Data',`<div class="hint">Your CVs are saved automatically. When you are signed in they are also saved to your account. You can still keep a backup file.</div><div class="sw"><button class="chip" data-a="json">Save this CV (.json)</button><button class="chip" data-a="jsonall">Back up all CVs</button><button class="chip" data-a="load">Load data</button><button class="chip" data-a="link">Copy my private link</button><button class="chip" data-a="sample">Load sample CV</button><button class="chip" data-a="blank">Start blank</button></div>`);
  $('#editor').innerHTML=h;
 }
 let rT;
@@ -730,6 +730,7 @@ const home=$('#home');
 function renderHome(){syncCur();
  const docs=[...S.docs].sort((a,b)=>(b.updated||0)-(a.updated||0));
  $('#hcount').textContent=docs.length+(docs.length===1?' CV':' CVs');
+ $('#hnote').textContent=(typeof user!=='undefined'&&user)?'Your CVs are saved to your account ('+(user.email||'')+'). Sign in on any device to open them. Only you can see them.':'Your CVs are saved in this browser only. To keep them safe or move them to another computer, use "Back up all CVs" in the Data section of the editor.';
  $('#hgrid').innerHTML=docs.map(d=>{const t=tplById(d.tpl),a=d.accent||t.accent,at=cvAttrs(t,a,d.font||t.font,d.density||1);const dd=norm(clone(d.data));
   const when=d.updated?new Date(d.updated).toLocaleString([], {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   return `<article class="hcard${d.id===S.cur?' cur':''}"><button class="hth" data-h="open" data-id="${esc(d.id)}" aria-label="Open ${esc(docName(d))}"><div><div class="${at.cls}" style="${at.style}">${t.render(dd)}</div></div></button><div class="hinfo"><b>${esc(docName(d))}</b><small>${esc(t.name)}${when?' &middot; edited '+esc(when):''}</small></div><div class="hact"><button class="go" data-h="open" data-id="${esc(d.id)}">Open</button><button data-h="pdf" data-id="${esc(d.id)}">PDF</button><button data-h="dup" data-id="${esc(d.id)}">Duplicate</button><button class="del" data-h="del" data-id="${esc(d.id)}">Delete</button></div></article>`}).join('')+`<button class="hnew" data-h="new">+ New CV</button>`;
@@ -780,13 +781,13 @@ function applyCloud(docs,custom){S.docs=docs.filter(d=>d&&d.id&&d.data);S.custom
 async function onLogin(u){user=u;cloudReady=false;$('#who').textContent=u.email||'';$('#who').hidden=false;$('#bOut').hidden=false;showAuth(false);setSync('Loading...');
  try{const {data,error}=await sb.from('cv_store').select('docs,custom').eq('user_id',u.id).maybeSingle();if(error)throw error;
   if(data&&Array.isArray(data.docs)&&data.docs.length){applyCloud(data.docs,data.custom)}
-  else{const local=S.docs.filter(d=>d.data&&d.data.name&&d.data.name!==SAMPLE.name);
+  else{const local=S.owner&&S.owner!==u.id?[]:S.docs.filter(d=>d.data&&d.data.name&&d.data.name!==SAMPLE.name);
    if(local.length&&await ask('Bring your CVs into this account?',`This browser has ${local.length} CV${local.length>1?'s':''} saved. Add ${local.length>1?'them':'it'} to <b>${esc(u.email)}</b>?`)){S.docs=local;S.cur='';loadDoc(local[0].id)}
    else{S.cur=uid();S.docs=[{id:S.cur,name:'',data:norm(clone(SAMPLE)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}];S.cur='';loadDoc(S.docs[0].id)}}
-  cloudReady=true;cloudPush();
+  S.owner=u.id;cloudReady=true;cloudPush();
  }catch(e){setSync('Offline, saved on this device');cloudReady=true}
  if(!home.hidden)renderHome();renderEditor();renderCV();renderSug();renderTplBar();save()}
-function onLogout(){user=null;cloudReady=false;try{localStorage.removeItem(KEY)}catch(e){}
+function onLogout(){user=null;cloudReady=false;S.owner=null;try{localStorage.removeItem(KEY)}catch(e){}
  S.cur=uid();S.docs=[{id:S.cur,name:'',data:norm(clone(SAMPLE)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}];S.cur='';loadDoc(S.docs[0].id);S.custom=[];
  $('#who').hidden=true;$('#bOut').hidden=true;setSync('');renderEditor();renderCV();renderSug();renderTplBar();showAuth(true);aSet('in')}
 $('#bOut').onclick=async()=>{if(!await ask('Sign out?','Your CVs stay saved in your account.'))return;clearTimeout(cloudT);try{await sb.auth.signOut()}catch(e){}onLogout()};
@@ -796,7 +797,7 @@ async function initAuth(){if(!authOn)return;showAuth(true);
   sb.auth.onAuthStateChange(async(ev,session)=>{
    if(ev==='PASSWORD_RECOVERY'){showAuth(false);const p=await ask('Choose a new password','<label class="f">New password<input id="tplName" type="password" minlength="6"></label>',true);if(p&&p.length>=6){const {error}=await sb.auth.updateUser({password:p});toast(error?niceErr(error):'Password updated.')}}
    if(ev==='SIGNED_IN'&&session&&(!user||user.id!==session.user.id))setTimeout(()=>onLogin(session.user),0)});
-  const {data:{session}}=await sb.auth.getSession();if(session)await onLogin(session.user);
+  const {data:{session}}=await sb.auth.getSession();if(session)await onLogin(session.user);else if(S.owner){onLogout()}
  }catch(e){aMsg('Cannot load sign-in. Check your internet connection and reload.')}}
 initAuth();
 /* ---------- tabs (phones) ---------- */
