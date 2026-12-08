@@ -561,7 +561,7 @@ function renderEditor(){
  <label class="f">Font<select data-a="font">${FONTS.map(([v,n])=>`<option value="${esc(v)}"${S.font===v?' selected':''}>${n}</option>`).join('')}</select></label>
  <div class="f" style="font-size:12.5px;color:var(--mut)">Text size (use Compact to fit one page)</div><div class="seg">${[[0.92,'Compact'],[1,'Normal'],[1.07,'Large']].map(([v,n])=>`<button data-a="dens" data-v="${v}" class="${S.density===v?'on':''}">${n}</button>`).join('')}</div>
  <button class="add" data-a="savetpl">Save this look as my template</button>`);
- h+=blk('dt','Data',`<div class="hint">Your CVs are saved automatically. When you are signed in they are also saved to your account. You can still keep a backup file.</div><div class="sw"><button class="chip" data-a="imgpdf">Quick PDF download (image)</button><button class="chip" data-a="json">Save this CV (.json)</button><button class="chip" data-a="jsonall">Back up all CVs</button><button class="chip" data-a="load">Load data</button><button class="chip" data-a="link">Copy my private link</button><button class="chip" data-a="sample">Load sample CV</button><button class="chip" data-a="blank">Start blank</button></div>`);
+ h+=blk('dt','Data',`<div class="hint">Your CVs are saved automatically. When you are signed in they are also saved to your account. You can still keep a backup file.</div><div class="sw">${inClaude?'':'<button class="chip" data-a="print">Print / Save as PDF</button>'}<button class="chip" data-a="json">Save this CV (.json)</button><button class="chip" data-a="jsonall">Back up all CVs</button><button class="chip" data-a="load">Load data</button><button class="chip" data-a="link">Copy my private link</button><button class="chip" data-a="sample">Load sample CV</button><button class="chip" data-a="blank">Start blank</button></div>`);
  $('#editor').innerHTML=h;
  renderTplBar();renderSug();
 }
@@ -698,6 +698,13 @@ async function fromHash(){const h=location.hash;if(!h.startsWith('#cv='))return;
   applyBackup(JSON.parse(txt));history.replaceState(null,'',location.pathname);changed(true);toast('Your CV is loaded and saved in this browser.')}
  catch(e){toast('This CV link could not be read.')}}
 /* ---------- PDF export ---------- */
+/* real-text PDF: the page's own fonts (TTF from Google Fonts) are embedded so text stays sharp */
+const TTF={"Roboto Condensed|300|italic":"robotocondensed/v31/ieVW2ZhZI2eCN5jzbjEETS9weq8-19ehAyvMum7nfDB64UYK5Xk.ttf","Roboto Condensed|400|italic":"robotocondensed/v31/ieVW2ZhZI2eCN5jzbjEETS9weq8-19ehAyvMum7nfDB64RgK5Xk.ttf","Roboto Condensed|700|italic":"robotocondensed/v31/ieVW2ZhZI2eCN5jzbjEETS9weq8-19ehAyvMum7nfDB64f8N5Xk.ttf","Roboto Condensed|300|normal":"robotocondensed/v31/ieVo2ZhZI2eCN5jzbjEETS9weq8-_d6T_POl0fRJeyXsovBJ.ttf","Roboto Condensed|400|normal":"robotocondensed/v31/ieVo2ZhZI2eCN5jzbjEETS9weq8-_d6T_POl0fRJeyWyovBJ.ttf","Roboto Condensed|700|normal":"robotocondensed/v31/ieVo2ZhZI2eCN5jzbjEETS9weq8-_d6T_POl0fRJeyVVpfBJ.ttf","Inter|400|normal":"inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfMZg.ttf","Inter|500|normal":"inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fMZg.ttf","Inter|600|normal":"inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYMZg.ttf","Inter|700|normal":"inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg.ttf","Source Serif 4|400|italic":"sourceserif4/v15/vEF02_tTDB4M7-auWDN0ahZJW1ge6NmXpVAHV83Bfb_US2D2QYxoUKIkn98pRl9dCw.ttf","Source Serif 4|400|normal":"sourceserif4/v15/vEFy2_tTDB4M7-auWDN0ahZJW3IX2ih5nk3AucvUHf6OAVIJmeUDygwjihdqrhw.ttf","Source Serif 4|600|normal":"sourceserif4/v15/vEFy2_tTDB4M7-auWDN0ahZJW3IX2ih5nk3AucvUHf6OAVIJmeUDygwjisltrhw.ttf","Source Serif 4|700|normal":"sourceserif4/v15/vEFy2_tTDB4M7-auWDN0ahZJW3IX2ih5nk3AucvUHf6OAVIJmeUDygwjivBtrhw.ttf","Manrope|400|normal":"manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk79FO_F.ttf","Manrope|600|normal":"manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk4jE-_F.ttf","Manrope|800|normal":"manrope/v23/xn7_YHE41ni1AdIRqAuZuw1Bx9mbZk59E-_F.ttf","Roboto|400|italic":"roboto/v51/KFOKCnqEu92Fr1Mu53ZEC9_Vu3r1gIhOszmOClHrs6ljXfMMLoHQiA8.ttf","Roboto|400|normal":"roboto/v51/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWubEbWmT.ttf","Roboto|500|normal":"roboto/v51/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWub2bWmT.ttf","Roboto|700|normal":"roboto/v51/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWuYjammT.ttf","Lato|400|italic":"lato/v25/S6u8w4BMUTPHjxsAUi-v.ttf","Lato|400|normal":"lato/v25/S6uyw4BMUTPHjxAwWw.ttf","Lato|700|normal":"lato/v25/S6u9w4BMUTPHh6UVSwaPHA.ttf","Montserrat|400|italic":"montserrat/v31/JTUFjIg1_i6t8kCHKm459Wx7xQYXK0vOoz6jq6R9aX8.ttf","Montserrat|400|normal":"montserrat/v31/JTUHjIg1_i6t8kCHKm4532VJOt5-QNFgpCtr6Ew-.ttf","Montserrat|600|normal":"montserrat/v31/JTUHjIg1_i6t8kCHKm4532VJOt5-QNFgpCu170w-.ttf","Montserrat|700|normal":"montserrat/v31/JTUHjIg1_i6t8kCHKm4532VJOt5-QNFgpCuM70w-.ttf"};
+const fontCache={};
+async function loadTTF(key){if(key in fontCache)return fontCache[key];const p=TTF[key];if(!p)return fontCache[key]=null;
+ try{const r=await fetch('https://fonts.gstatic.com/s/'+p);if(!r.ok)throw 0;const u8=new Uint8Array(await r.arrayBuffer());let b='';for(let i=0;i<u8.length;i+=0x8000)b+=String.fromCharCode(...u8.subarray(i,i+0x8000));return fontCache[key]=btoa(b)}catch(e){return fontCache[key]=null}}
+function fontKey(fam,w,st){const ks=Object.keys(TTF).filter(k=>k.startsWith(fam+'|'));let best=null,bd=1e9;for(const k of ks){const [,kw,ksn]=k.split('|');const d=Math.abs(+kw-w)+(ksn===st?0:1000);if(d<bd){bd=d;best=k}}return best}
+const ascCache={};function ascRatio(fam,w,st){const id=fam+w+st;if(ascCache[id])return ascCache[id];const c=document.createElement('canvas').getContext('2d');c.font=`${st} ${w} 100px "${fam}"`;const m=c.measureText('Hg');const a=m.fontBoundingBoxAscent,d=m.fontBoundingBoxDescent;return ascCache[id]=(a&&d)?a/(a+d):0.79}
 async function makePdf(){
  if(!window.html2canvas||!window.jspdf){toast('PDF tools are still loading. Try again in a moment.');return}
  const btn=$('#bPdf');btn.disabled=true;btn.textContent='Building PDF...';
@@ -711,10 +718,14 @@ async function makePdf(){
   const base=node.getBoundingClientRect();
   // collect words + line boxes for page breaks and an invisible text layer (selectable / ATS-searchable)
   const words=[],boxes=[];const tw=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);const rg=document.createRange();
-  while(tw.nextNode()){const n=tw.currentNode;const txt=n.nodeValue;if(!txt.trim())continue;const fs=parseFloat(getComputedStyle(n.parentElement).fontSize)||11;
-   const tt=getComputedStyle(n.parentElement).textTransform;
-   for(const m of txt.matchAll(/\S+/g)){rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);const r=rg.getClientRects()[0];if(!r)continue;
-    const w={s:tt==='uppercase'?m[0].toUpperCase():m[0],x:r.left-base.left,y:r.top-base.top,w:r.width,h:r.height,fs};words.push(w);boxes.push([w.y,w.y+w.h])}}
+  while(tw.nextNode()){const n=tw.currentNode;const txt=n.nodeValue;if(!txt.trim())continue;const cs=getComputedStyle(n.parentElement);const fs=parseFloat(cs.fontSize)||11;
+   const tt=cs.textTransform;const fam=cs.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g,'');const fw=parseInt(cs.fontWeight)||400;const fst=cs.fontStyle==='italic'?'italic':'normal';const col=(cs.color.match(/[\d.]+/g)||[0,0,0]).map(Number);
+   const add=(a,b)=>{rg.setStart(n,a);rg.setEnd(n,b);const r=rg.getClientRects()[0];if(!r)return;const t=txt.slice(a,b);
+    const w={s:tt==='uppercase'?t.toUpperCase():t,x:r.left-base.left,y:r.top-base.top,w:r.width,h:r.height,fs,fam,fw,fst,col};words.push(w);boxes.push([w.y,w.y+w.h])};
+   for(const m of txt.matchAll(/\S+/g)){const a=m.index,b=a+m[0].length;rg.setStart(n,a);rg.setEnd(n,b);const rs=[...rg.getClientRects()].filter(r=>r.width>0);
+    if(rs.length<=1){add(a,b);continue}
+    // word wraps across lines (e.g. at a hyphen): split it where the line changes
+    let s0=a,top=null;for(let i=a;i<b;i++){rg.setStart(n,i);rg.setEnd(n,i+1);const r=rg.getClientRects()[0];if(!r)continue;if(top!==null&&Math.abs(r.top-top)>2){add(s0,i);s0=i}top=r.top}add(s0,b)}}
   // choose page breaks that never cut through a line of text
   const GAP=34,breaks=[0];let start=0;
   while(H-start>PAGE_H-(breaks.length>1?GAP:0)){
@@ -723,12 +734,18 @@ async function makePdf(){
    if(cut<start+lim*0.5)cut=start+lim;
    breaks.push(cut);start=cut;
   }
+  let vector=!inClaude;const keys=new Set();
+  if(vector){for(const w of words){w.key=fontKey(w.fam,w.fw,w.fst);if(!w.key){vector=false;break}keys.add(w.key)}}
+  if(vector){btn.textContent='Loading fonts...';const got=await Promise.all([...keys].map(loadTTF));if(got.some(x=>!x))vector=false}
+  if(vector){const st=document.createElement('style');st.textContent='#offscreen .cv,#offscreen .cv *{color:transparent!important;text-shadow:none!important}';off.appendChild(st)}
+  btn.textContent='Building PDF...';
   const SC=3;
   const canvas=await html2canvas(node,{scale:SC,useCORS:true,backgroundColor:'#ffffff',logging:false,width:PAGE_W,height:H,windowWidth:PAGE_W});
   const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'pt',format:'a4',compress:true});
   const PW=pdf.internal.pageSize.getWidth(),PH=pdf.internal.pageSize.getHeight(),k=PW/PAGE_W;
   const pc=document.createElement('canvas');pc.width=Math.round(PAGE_W*SC);pc.height=Math.round(PAGE_H*SC);const g=pc.getContext('2d');
   pdf.setFont('helvetica','normal');
+  const fname={};if(vector){let n=0;for(const key of keys){const id='F'+(n++);pdf.addFileToVFS(id+'.ttf',fontCache[key]);pdf.addFont(id+'.ttf',id,'normal','Identity-H');fname[key]=id}}
   for(let i=0;i<breaks.length;i++){
    const sy=breaks[i],ey=i+1<breaks.length?breaks[i+1]:H,sh=ey-sy,top=i?GAP:0;
    g.fillStyle='#fff';g.fillRect(0,0,pc.width,pc.height);
@@ -738,6 +755,10 @@ async function makePdf(){
    const rest=PAGE_H-top-sh;if(rest>0)src(ey-1/SC,1/SC,top+sh,rest); // and down to the bottom edge
    if(i)pdf.addPage();
    pdf.addImage(pc.toDataURL('image/jpeg',0.93),'JPEG',0,0,PW,PH,undefined,'FAST');
+   if(vector){for(const w of words){const cy=w.y+w.h/2;if(cy<sy||cy>=ey)continue;
+     pdf.setFont(fname[w.key],'normal');pdf.setFontSize(w.fs*k);pdf.setTextColor(w.col[0],w.col[1],w.col[2]);
+     const tw0=pdf.getTextWidth(w.s),n0=[...w.s].length,cs0=n0>1?Math.max(-0.5*w.fs*k/n0,Math.min(0.5*w.fs*k/n0,(w.w*k-tw0)/(n0-1))):0;
+     pdf.text(w.s,w.x*k,(w.y-sy+top+w.h*ascRatio(w.fam,w.fw,w.fst))*k,{charSpace:cs0})}pdf.setTextColor(0,0,0);continue}
    for(const w of words){const cy=w.y+w.h/2;if(cy<sy||cy>=ey)continue;const s=plain(w.s).replace(/[^\x20-\x7e]/g,'');if(!s)continue;
     const fz=w.fs*k;pdf.setFontSize(fz);const nat=pdf.getTextWidth(s);
     pdf.text(s,w.x*k,(w.y-sy+top+w.h*0.78)*k,{renderingMode:'invisible',horizontalScale:nat>0?(w.w*k)/nat:1})}
@@ -750,7 +771,7 @@ async function makePdf(){
  }catch(err){console.error(err);toast('Something went wrong while building the PDF.')}
  finally{btn.disabled=false;btn.textContent='Download PDF'}
 }
-async function downloadPdf(){if(inClaude)return makePdf();toast('Choose "Save as PDF" as the printer, then press Save. The file name is filled in for you.');await new Promise(r=>setTimeout(r,350));doPrint()}
+async function downloadPdf(){return makePdf()}
 $('#bPdf').onclick=downloadPdf;
 
 /* print: real vector text; the browser names the file after the page title */
