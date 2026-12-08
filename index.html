@@ -141,6 +141,40 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .hact .del:hover{border-color:#dc2626;color:#dc2626}
 .hnew{border:2px dashed var(--line);border-radius:12px;background:transparent;color:var(--act);font-weight:600;font-size:16px;min-height:240px}
 .hnew:hover{border-color:var(--act)}
+.who{font-size:13px;color:#aab0bb;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.sync{font-size:12px;color:#7d8590;white-space:nowrap}
+.auth{position:fixed;inset:0;z-index:60;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(360px,.85fr);background:#0b1626;color:#fff;overflow:auto}
+.auth[hidden]{display:none}
+.aleft{position:relative;padding:96px clamp(24px,5vw,72px) 48px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;background:radial-gradient(1100px 620px at 8% -10%,#1b4a86 0,#0b1626 62%)}
+.abrand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;position:absolute;top:28px;left:clamp(24px,5vw,72px)}
+.abrand i{width:22px;height:28px;background:#fff;border-radius:3px;display:inline-block;box-shadow:inset 0 -9px 0 #2563eb}
+.aleft h1{font-size:clamp(34px,4.2vw,52px);line-height:1.05;margin:0 0 14px;max-width:12em;text-wrap:balance}
+.lead{font-size:17px;color:#b9c6d8;max-width:30em;margin:0 0 22px}
+.afeat{list-style:none;padding:0;margin:0 0 34px;display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;max-width:540px;color:#dbe4f0;font-size:15px}
+.afeat li{display:flex;gap:9px;align-items:flex-start}
+.afeat li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;background:#2563eb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/11px no-repeat}
+.astack{position:relative;height:320px;max-width:560px}
+.astack .pg{position:absolute;width:212px;height:300px;background:#fff;border-radius:6px;box-shadow:0 22px 48px rgba(0,0,0,.5);overflow:hidden;transition:transform .4s}
+.astack .pg>div{position:absolute;left:0;top:0;transform:scale(.267);transform-origin:0 0}
+.astack .p1{left:0;top:24px;transform:rotate(-7deg)}.astack .p2{left:160px;top:0;z-index:2}.astack .p3{left:320px;top:28px;transform:rotate(7deg)}
+.aright{background:#f4f6f9;color:#16181d;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.acard{width:min(410px,100%);background:#fff;border-radius:16px;padding:30px 28px;box-shadow:0 12px 44px rgba(15,23,42,.13)}
+.acard h2{margin:0 0 4px;font-size:26px;line-height:1.15}
+.acard .sub{color:#5d6470;margin:0 0 18px;font-size:15px}
+.atabs{display:flex;background:#eef1f5;border-radius:10px;padding:4px;margin-bottom:18px}
+.atabs button{flex:1;min-height:40px;border:0;border-radius:8px;background:transparent;font-weight:600;color:#5d6470}
+.atabs button.on{background:#fff;color:#16181d;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.acard label{display:block;font-size:13px;font-weight:600;color:#3b414b;margin-bottom:12px}
+.acard input{display:block;width:100%;margin-top:5px;min-height:46px;padding:0 12px;border:1px solid #d5dae2;border-radius:9px;font-size:16px;background:#fff;color:#16181d}
+.acard input:focus{border-color:#2563eb;outline:3px solid rgba(37,99,235,.18);outline-offset:0}
+.asub{width:100%;min-height:48px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;font-size:16px;margin-top:4px}
+.asub:hover{background:#1d4fd8}.asub[disabled]{opacity:.65;cursor:wait}
+.arow{display:flex;justify-content:space-between;align-items:center;margin:-4px 0 6px}
+.alink{background:none;border:0;color:#2563eb;font-weight:600;padding:6px 0;font-size:14px}
+.amsg{min-height:20px;font-size:14px;margin:12px 0 0}
+.amsg.err{color:#dc2626}.amsg.ok{color:#15803d}
+.anote{font-size:12.5px;color:#6b7280;margin:16px 0 0;text-align:center}
+@media(max-width:900px){.auth{grid-template-columns:1fr}.aleft{padding:84px 22px 30px;justify-content:flex-start;overflow:visible}.astack{display:none}.afeat{grid-template-columns:1fr;margin-bottom:6px}.aright{padding:20px 14px 40px;align-items:flex-start}}
 #offscreen{position:fixed;left:-20000px;top:0;width:794px}
 @media (max-width:900px){
  .app{grid-template-columns:minmax(0,1fr)}
@@ -285,12 +319,14 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 <header class="top">
   <div class="brand"><i></i><span>CV Studio</span></div>
   <div class="fname" id="fname"></div>
+  <span class="sync" id="sync" hidden></span><span class="who hide-s" id="who" hidden></span>
   <div class="tb">
     <button class="btn" id="bHome">My CVs</button>
     <button class="btn hide-s" id="bJson" title="Save your CV data as a .json backup">Save data</button>
     <button class="btn hide-s" id="bLoad" title="Load a .json backup">Load data</button>
     <button class="btn hide-s" id="bPrint" hidden title="Print or save as PDF with selectable text">Print</button>
     <button class="btn pri" id="bPdf">Download PDF</button>
+    <button class="btn" id="bOut" hidden>Sign out</button>
   </div>
 </header>
 <nav class="tabs"><button data-t="edit" class="on">Edit</button><button data-t="preview">Preview</button></nav>
@@ -302,6 +338,27 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
     <div class="vp" id="vp"><div class="pw" id="pw"><div id="cv" class="cv"></div></div></div>
   </section>
 </main>
+<section class="auth" id="auth" hidden aria-label="Sign in">
+  <div class="aleft">
+    <div class="abrand"><i></i>CV Studio</div>
+    <h1>Build a CV that gets you the interview</h1>
+    <p class="lead">Fill in your details once, pick a professional English template, and download a polished PDF in minutes.</p>
+    <ul class="afeat"><li>5 recruiter-ready templates</li><li>Templates and skills suggested for your job</li><li>PDF named "Position - Name"</li><li>Keep a different CV for every application</li><li>Works on phone and computer</li><li>Your CVs stay private to your account</li></ul>
+    <div class="astack" id="astack"></div>
+  </div>
+  <div class="aright">
+    <form class="acard" id="aform" novalidate>
+      <h2 id="aT">Welcome back</h2><p class="sub" id="aS">Sign in to open your CVs.</p>
+      <div class="atabs" role="tablist"><button type="button" class="on" data-m="in" role="tab">Sign in</button><button type="button" data-m="up" role="tab">Create account</button></div>
+      <label>Email<input type="email" id="aEmail" autocomplete="email" required placeholder="you@example.com"></label>
+      <label>Password<input type="password" id="aPass" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters"></label>
+      <div class="arow"><button type="button" class="alink" id="aForgot">Forgot password?</button></div>
+      <button class="asub" id="aGo" type="submit">Sign in</button>
+      <p class="amsg" id="aMsg" role="status"></p>
+      <p class="anote">Each account has its own CVs. Nobody else can see them.</p>
+    </form>
+  </div>
+</section>
 <section class="home" id="home" hidden aria-label="All my CVs"><div class="hwrap"><div class="hhead"><h1>My CVs</h1><span id="hcount"></span><button class="btn pri" id="hNew">+ New CV</button></div><div class="hgrid" id="hgrid"></div><p class="hint">Your CVs are saved in this browser only. To keep them safe or move them to another computer, use "Back up all CVs" in the Data section of the editor.</p></div></section>
 <div class="modal" id="modal"><div><h3 id="mT"></h3><div id="mB"></div><div class="acts"><button id="mNo">Cancel</button><button class="go" id="mGo">OK</button></div></div></div>
 <div class="modal" id="crop"><div class="cropbox"><h3>Adjust photo</h3><div class="cropv" id="cropv"><img id="cropimg" alt=""></div><div class="cropz"><span>Zoom</span><input type="range" id="cropz" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></div><div class="hint">Drag the photo to move your face into the circle.</div><div class="acts"><button id="cNo">Cancel</button><button class="go" id="cGo">Use photo</button></div></div></div>
@@ -320,18 +377,17 @@ const PAGE_W=794,PAGE_H=1123;
 
 /* ---------- sample data (from the uploaded CV) ---------- */
 const SAMPLE={
- name:'Huynh Nhat Minh',position:'Process Quality Engineer',photo:'',
- dob:'January 27, 1998',gender:'Male',phone:'0918 292 538',email:'huynhnhatminh270198@gmail.com',
- address:'95/17 Vo Van Ngan, Linh Chieu, Thu Duc, Ho Chi Minh City',link:'',
- profile:'- Quality Engineer with 2 years of experience in manufacturing quality and in-line process control, involvement in handling customer-related quality issues and root cause analysis.\n- Experienced in defect analysis, data-driven problem solving, and CAPA implementation to improve product quality and process performance.\n- Strong English communication skills, capable of reporting quality issues and supporting cross-functional discussions.',
- skills:[{name:'Quality Tools & Methods: 8D | 5 Whys | Control Plan | Basic FMEA | CAPA',level:85},{name:'English: Strong communication skills',level:80},{name:'Microsoft Excel | PowerPoint | MS Office',level:85}],
+ name:'Nguyen Van An',position:'Quality Engineer',photo:'',
+ dob:'March 12, 1997',gender:'Male',phone:'0900 000 000',email:'nguyenvanan@example.com',
+ address:'District 1, Ho Chi Minh City',link:'linkedin.com/in/nguyenvanan',
+ profile:'- Quality Engineer with 3 years of experience in in-line process control and root cause analysis.\n- Skilled in data-driven problem solving and CAPA implementation to improve yield.\n- Strong English communication skills for cross-functional teamwork.',
+ skills:[{name:'8D | 5 Whys | FMEA | Control Plan | CAPA',level:80},{name:'English: Professional working proficiency',level:80},{name:'Microsoft Excel | PowerPoint | Minitab',level:60}],
  sections:[
-  {title:'Education',icon:'cap',entries:[{title:'Ho Chi Minh City University of Technology and Education',subtitle:'Major: Mechanical Engineering (Industrial Design)',date:'2016 - 2020',details:'GPA: 7.63/10\n- Specialized in designing industrial product appearance and manufacturing processes.\n- Proficient in using CAD/CAM software for design and machining simulation, including: Inventor, AutoCAD, Creo, and WinNC.'}]},
+  {title:'Education',icon:'cap',entries:[{title:'University of Technology',subtitle:'Bachelor of Mechanical Engineering',date:'2015 - 2019',details:'GPA: 3.2/4.0\n- Focus on manufacturing processes and CAD/CAM.'}]},
   {title:'Work Experience',icon:'bag',entries:[
-   {title:'Independent Content Creator',subtitle:'Self-Employed',date:'May 2024 - Aug 2026',details:'- Produced digital video content (film & finance topics) using AI tools, CapCut, and Photoshop.\n- Managed personal video editing, scripting, and production schedules independently.'},
-   {title:'Zeder Viet Nam',subtitle:'IPQC Engineer',date:'June 2021 - June 2023',details:'- Conducted in-line process quality audits for welding, CNC lathe, and powder coating operations to ensure production stability and compliance with quality standards.\n- Monitored daily defect rate, analyzed top defect trends, and implemented corrective actions to improve yield and reduce scrap rate.\n- Coordinated containment actions and followed up corrective and preventive actions (CAPA) to prevent recurrence of quality issues.\n- Developed and updated IPQC checklists, control plans, and inspection standards for process consistency.\n- Controlled and standardized master samples and limit samples, ensuring periodic verification and alignment with engineering changes.\n- Managed and supervised a team of IPQC technicians, assigning inspection tasks, providing on-job training, and ensuring adherence to quality control strategies.\n- Prepared daily, weekly, and monthly quality performance reports (defect rate, trend analysis) to support continuous improvement initiatives.'},
-   {title:'HLS Engineering Group',subtitle:'Mechanical Engineering Intern',date:'June - August 2019',details:'- Designed and simulated components of a welding robot for the car bodywork sector using CATIA software.\n- Collaborated effectively within a professional team environment to support project goals.\n- Developed professional communication skills through writing technical reports and correspondence with supervisors.'}]},
-  {title:'Courses',icon:'doc',entries:[{title:'Viet Hieu English Center',subtitle:'',date:'June 2020 - May 2021',details:'- Developed comprehensive English speaking and listening skills, progressing from basic to advanced levels.'}]}
+   {title:'ABC Manufacturing Co., Ltd.',subtitle:'Quality Engineer',date:'July 2021 - Present',details:'- Audited in-line processes for welding, CNC and coating to keep production stable.\n- Analyzed top defects weekly and led corrective actions, cutting scrap rate by 15%.\n- Built IPQC checklists, control plans and inspection standards.\n- Trained and supervised a team of 6 IPQC technicians.'},
+   {title:'XYZ Engineering',subtitle:'QC Inspector',date:'June 2019 - June 2021',details:'- Inspected incoming parts and final products against drawings and standards.\n- Prepared daily and monthly quality reports.'}]},
+  {title:'Certificates',icon:'award',entries:[{title:'Six Sigma Yellow Belt',subtitle:'',date:'2022',details:''}]}
  ]};
 const BLANK={name:'',position:'',photo:'',photoSrc:'',dob:'',gender:'',phone:'',email:'',address:'',link:'',profile:'',skills:[],
  sections:[{title:'Education',icon:'cap',entries:[]},{title:'Work Experience',icon:'bag',entries:[]}]};
@@ -394,7 +450,7 @@ function syncCur(){const d=curDoc();if(d)Object.assign(d,snap(),{updated:Date.no
 function loadDoc(id){syncCur();const d=S.docs.find(x=>x.id===id);if(!d)return;S.cur=id;S.data=norm(clone(d.data));S.tpl=d.tpl||'sidebar';S.accent=d.accent||'';S.font=d.font||'';S.density=d.density||1}
 const docName=d=>{if(d.name)return d.name;const p=plain(d.data&&d.data.position||'').trim(),n=plain(d.data&&d.data.name||'').trim();return [p,n].filter(Boolean).join(' - ')||'Untitled CV'};
 function newDoc(name,data,look){syncCur();const id=uid();S.docs.push({id,name:name||'',data:norm(data),tpl:look?.tpl||S.tpl,accent:look?.accent??S.accent,font:look?.font??S.font,density:look?.density||S.density,updated:Date.now()});loadDoc(id);return id}
-let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{syncCur();localStorage.setItem(KEY,JSON.stringify({docs:S.docs,cur:S.cur,custom:S.custom}))}catch(e){toast('Could not save in this browser (storage full or blocked).')}},300)};
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{syncCur();localStorage.setItem(KEY,JSON.stringify({docs:S.docs,cur:S.cur,custom:S.custom}))}catch(e){toast('Could not save in this browser (storage full or blocked).')}try{cloudPush()}catch(e){toast('Could not save in this browser (storage full or blocked).')}},300)};
 
 const tplById=id=>TEMPLATES.find(t=>t.id===id)||TEMPLATES[0];
 const look=()=>{const t=tplById(S.tpl);const a=S.accent||t.accent;return{t,a,font:S.font||t.font}};
@@ -692,6 +748,57 @@ home.addEventListener('click',async e=>{const b=e.target.closest('[data-h]');if(
   const i=S.docs.indexOf(d);S.docs.splice(i,1);if(!S.docs.length){S.docs=[{id:uid(),name:'',data:norm(clone(BLANK)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}]}
   if(id===S.cur){S.cur='';loadDoc(S.docs[0].id)}save();renderHome();toast('CV deleted.')}
 });
+
+/* ---------- accounts (Supabase). Leave both empty to run without accounts. ---------- */
+const SB_URL='';      // e.g. https://abcd1234.supabase.co
+const SB_KEY='';      // the project's anon / publishable key (safe to publish)
+let sb=null,user=null,cloudT=null,cloudReady=false;
+const authOn=!!(SB_URL&&SB_KEY)&&!inClaude;
+const auth=$('#auth');let aMode='in';
+function setSync(t){const e=$('#sync');e.hidden=!t;e.textContent=t||''}
+function showAuth(on){auth.hidden=!on;if(on){const st=$('#astack');st.innerHTML=['sidebar','header','classic'].map((id,i)=>{const t=tplById(id),at=cvAttrs(t,t.accent,t.font,1);return `<div class="pg p${i+1}"><div class="${at.cls}" style="${at.style}">${t.render(norm(clone(SAMPLE)))}</div></div>`}).join('');if(innerWidth>900)setTimeout(()=>$('#aEmail').focus(),50)}}
+function aSet(m){aMode=m;auth.querySelectorAll('.atabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+ $('#aT').textContent=m==='in'?'Welcome back':'Create your account';$('#aS').textContent=m==='in'?'Sign in to open your CVs.':'Free. Your CVs are saved to your account and open on any device.';
+ $('#aGo').textContent=m==='in'?'Sign in':'Create account';$('#aPass').autocomplete=m==='in'?'current-password':'new-password';$('#aForgot').style.visibility=m==='in'?'visible':'hidden';aMsg('')}
+function aMsg(t,ok){const e=$('#aMsg');e.textContent=t;e.className='amsg'+(t?(ok?' ok':' err'):'')}
+const niceErr=e=>{const m=String(e&&e.message||e||'');if(/invalid login/i.test(m))return 'Wrong email or password.';if(/not confirmed/i.test(m))return 'Please confirm your email first. Check your inbox.';if(/already registered|already exists/i.test(m))return 'This email already has an account. Sign in instead.';if(/password/i.test(m)&&/6/.test(m))return 'Password must be at least 6 characters.';if(/rate|too many/i.test(m))return 'Too many tries. Please wait a minute.';if(/fetch|network/i.test(m))return 'Cannot reach the server. Check your internet connection.';return m||'Something went wrong.'};
+auth.querySelector('.atabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)aSet(b.dataset.m)});
+$('#aform').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;
+ const email=$('#aEmail').value.trim(),password=$('#aPass').value;
+ if(!/^\S+@\S+\.\S+$/.test(email))return aMsg('Please enter a valid email.');if(password.length<6)return aMsg('Password must be at least 6 characters.');
+ const go=$('#aGo');go.disabled=true;aMsg('');
+ try{if(aMode==='in'){const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
+  else{const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+   if(!data.session){aMsg('Account created. Check your email and click the link to confirm, then sign in.',true);aSet('in');$('#aMsg').textContent='Check your email and click the confirmation link, then sign in here.';$('#aMsg').className='amsg ok'}}}
+ catch(err){aMsg(niceErr(err))}finally{go.disabled=false}});
+$('#aForgot').onclick=async()=>{const email=$('#aEmail').value.trim();if(!/^\S+@\S+\.\S+$/.test(email))return aMsg('Type your email above first, then press "Forgot password?" again.');
+ try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;aMsg('We sent a reset link to '+email+'.',true)}catch(err){aMsg(niceErr(err))}};
+const forCloud=()=>({docs:S.docs.map(d=>({...d,data:{...d.data,photoSrc:''}})),custom:S.custom});
+function cloudPush(){if(!sb||!user||!cloudReady)return;clearTimeout(cloudT);setSync('Saving...');
+ cloudT=setTimeout(async()=>{try{const {error}=await sb.from('cv_store').upsert({user_id:user.id,...forCloud(),updated_at:new Date().toISOString()});if(error)throw error;setSync('Saved')}catch(e){setSync('Not synced, saved on this device')}},1200)}
+function applyCloud(docs,custom){S.docs=docs.filter(d=>d&&d.id&&d.data);S.custom=Array.isArray(custom)?custom:[];S.cur='';loadDoc(S.docs[0].id);}
+async function onLogin(u){user=u;cloudReady=false;$('#who').textContent=u.email||'';$('#who').hidden=false;$('#bOut').hidden=false;showAuth(false);setSync('Loading...');
+ try{const {data,error}=await sb.from('cv_store').select('docs,custom').eq('user_id',u.id).maybeSingle();if(error)throw error;
+  if(data&&Array.isArray(data.docs)&&data.docs.length){applyCloud(data.docs,data.custom)}
+  else{const local=S.docs.filter(d=>d.data&&d.data.name&&d.data.name!==SAMPLE.name);
+   if(local.length&&await ask('Bring your CVs into this account?',`This browser has ${local.length} CV${local.length>1?'s':''} saved. Add ${local.length>1?'them':'it'} to <b>${esc(u.email)}</b>?`)){S.docs=local;S.cur='';loadDoc(local[0].id)}
+   else{S.cur=uid();S.docs=[{id:S.cur,name:'',data:norm(clone(SAMPLE)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}];S.cur='';loadDoc(S.docs[0].id)}}
+  cloudReady=true;cloudPush();
+ }catch(e){setSync('Offline, saved on this device');cloudReady=true}
+ if(!home.hidden)renderHome();renderEditor();renderCV();renderSug();renderTplBar();save()}
+function onLogout(){user=null;cloudReady=false;try{localStorage.removeItem(KEY)}catch(e){}
+ S.cur=uid();S.docs=[{id:S.cur,name:'',data:norm(clone(SAMPLE)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}];S.cur='';loadDoc(S.docs[0].id);S.custom=[];
+ $('#who').hidden=true;$('#bOut').hidden=true;setSync('');renderEditor();renderCV();renderSug();renderTplBar();showAuth(true);aSet('in')}
+$('#bOut').onclick=async()=>{if(!await ask('Sign out?','Your CVs stay saved in your account.'))return;clearTimeout(cloudT);try{await sb.auth.signOut()}catch(e){}onLogout()};
+async function initAuth(){if(!authOn)return;showAuth(true);
+ try{await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  sb.auth.onAuthStateChange(async(ev,session)=>{
+   if(ev==='PASSWORD_RECOVERY'){showAuth(false);const p=await ask('Choose a new password','<label class="f">New password<input id="tplName" type="password" minlength="6"></label>',true);if(p&&p.length>=6){const {error}=await sb.auth.updateUser({password:p});toast(error?niceErr(error):'Password updated.')}}
+   if(ev==='SIGNED_IN'&&session&&(!user||user.id!==session.user.id))setTimeout(()=>onLogin(session.user),0)});
+  const {data:{session}}=await sb.auth.getSession();if(session)await onLogin(session.user);
+ }catch(e){aMsg('Cannot load sign-in. Check your internet connection and reload.')}}
+initAuth();
 /* ---------- tabs (phones) ---------- */
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.dataset.tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));fit()});
 
