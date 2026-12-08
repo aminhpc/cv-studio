@@ -66,9 +66,12 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .addsec{border:2px dashed var(--act);border-radius:10px;padding:12px 14px;margin:0 0 10px}
 .addh{font-weight:700;color:var(--act);margin-bottom:2px}
 .chip.own{background:var(--act);color:#fff;border-color:var(--act)}
-.skr{display:grid;grid-template-columns:minmax(0,1fr) 90px 34px;gap:6px;align-items:center;margin-bottom:6px}
+.skr{display:grid;grid-template-columns:minmax(0,1fr) 170px 34px;gap:6px;align-items:center;margin-bottom:6px}
 .skr input[type=text]{padding:8px 9px;border:1px solid var(--line);border-radius:7px;background:var(--field);font-size:15px;width:100%}
-.skr input[type=range]{width:100%;accent-color:var(--act)}
+.lv{display:flex;gap:3px;align-items:center}
+.lv button{width:17px;height:26px;border-radius:4px;border:1px solid var(--line);background:var(--panel);padding:0}
+.lv button.on{background:var(--act);border-color:var(--act)}
+.lv span{font-size:11.5px;color:var(--mut);margin-left:4px;white-space:nowrap}
 .phrow{display:flex;gap:10px;align-items:center;margin-bottom:10px}
 .phprev{width:64px;height:64px;border-radius:50%;background:var(--field) center/cover;border:1px solid var(--line);flex:none}
 .phrow .ib{height:36px}
@@ -170,6 +173,8 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .cv .et{font-weight:700}
 .cv .ed{font-weight:700;white-space:nowrap;flex:none}
 .cv svg{flex:none;display:block}
+.cv .bar{display:flex;gap:.25em}
+.cv .bar i{flex:1;height:100%;display:block}
 
 /* Blue sidebar (modelled on the uploaded CV) */
 .t-sidebar{display:flex;font-family:"Roboto Condensed",Arial,sans-serif;font-weight:300}
@@ -183,8 +188,9 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .t-sidebar .sb .ln{font-size:1.05em}
 .t-sidebar .sk{margin:0 0 .9em}
 .t-sidebar .sk div{font-size:1.05em;margin-bottom:.3em}
-.t-sidebar .bar{height:.55em;background:#fff}
-.t-sidebar .bar i{display:block;height:100%;background:var(--ad)}
+.t-sidebar .bar{height:.55em}
+.t-sidebar .bar i{background:#fff}
+.t-sidebar .bar i.on{background:var(--ad)}
 .t-sidebar .mn{flex:1;padding:2.4em 2.2em 2em 2.1em}
 .t-sidebar .sec{margin:0 0 1.2em}
 .t-sidebar .st{display:flex;align-items:center;gap:.8em;margin:0 0 1.1em}
@@ -228,8 +234,9 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .t-header .ex{color:#3f4652}
 .t-header .sk{margin:0 0 .8em}
 .t-header .sk div{margin-bottom:.3em;font-weight:500}
-.t-header .bar{height:.5em;background:#fff;border-radius:1em;overflow:hidden}
-.t-header .bar i{display:block;height:100%;background:var(--a);border-radius:1em}
+.t-header .bar{height:.5em}
+.t-header .bar i{background:#fff;border-radius:1em}
+.t-header .bar i.on{background:var(--a)}
 
 /* Timeline */
 .t-timeline{font-family:Manrope,Arial,sans-serif;padding:3.4em 3.6em;color:#262a31}
@@ -266,8 +273,9 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .t-slate .ct svg{margin-top:.15em}
 .t-slate .sk{margin:0 0 .8em}
 .t-slate .sk div{margin-bottom:.3em}
-.t-slate .bar{height:.4em;background:#3a4450;border-radius:1em;overflow:hidden}
-.t-slate .bar i{display:block;height:100%;background:var(--a)}
+.t-slate .bar{height:.4em}
+.t-slate .bar i{background:#3a4450;border-radius:1em}
+.t-slate .bar i.on{background:var(--a)}
 .t-slate .et{font-size:1.1em;color:#14181e}
 .t-slate .ed{color:var(--a);font-weight:600;font-size:.95em}
 .t-slate .es{color:#59606b;font-weight:500;margin:.05em 0 .4em}
@@ -344,7 +352,9 @@ const photo=d=>/^data:image\//.test(d.photo||'')?`<div class="ph" style="backgro
 const contacts=d=>[['dob','cal'],['gender','user'],['phone','phone'],['email','mail'],['address','pin'],['link','link']].filter(([k])=>String(d[k]||'').trim()).map(([k,i])=>({v:d[k],i}));
 const entry=e=>`<div class="en"><div class="eh"><span class="et">${esc(e.title)}</span>${e.date?`<span class="ed">${esc(e.date)}</span>`:''}</div>${e.subtitle?`<div class="es">${esc(e.subtitle)}</div>`:''}<div class="ex">${lines(e.details)}</div></div>`;
 const secs=d=>d.sections.filter(s=>s.title||s.entries.length);
-const bars=d=>d.skills.filter(s=>s.name).map(s=>`<div class="sk"><div>${esc(s.name)}</div><div class="bar"><i style="width:${Math.max(0,Math.min(100,+s.level||0))}%"></i></div></div>`).join('');
+const lvl=v=>Math.max(1,Math.min(5,Math.round((+v||0)/20)));
+const LV=['Beginner','Elementary','Intermediate','Advanced','Expert'];
+const bars=d=>d.skills.filter(s=>s.name).map(s=>`<div class="sk"><div>${esc(s.name)}</div><div class="bar">${[1,2,3,4,5].map(n=>`<i${n<=lvl(s.level)?' class="on"':''}></i>`).join('')}</div></div>`).join('');
 
 /* ---------- template registry: add a new layout by adding one entry ---------- */
 const TEMPLATES=[
@@ -437,7 +447,7 @@ $('#tplbar').addEventListener('click',e=>{
  else{S.tpl=k;S.accent='';S.font=''}
  save();renderCV();renderTplBar();renderEditor();
 });
-$('#sug').addEventListener('click',e=>{const b=e.target.closest('[data-skill]');if(!b)return;S.data.skills.push({name:b.dataset.skill,level:75});changed(true)});
+$('#sug').addEventListener('click',e=>{const b=e.target.closest('[data-skill]');if(!b)return;S.data.skills.push({name:b.dataset.skill,level:80});changed(true)});
 
 /* ---------- editor ---------- */
 const getP=p=>p.split('.').reduce((o,k)=>o?.[k],S.data);
@@ -453,7 +463,7 @@ function renderEditor(){
  ${fld('name','Full name','text','e.g. Nguyen Van An')}${fld('position','Position you are applying for','text','e.g. Process Quality Engineer')}
  <div class="row">${fld('dob','Date of birth')}${fld('gender','Gender')}</div><div class="row">${fld('phone','Phone','tel')}${fld('email','Email','email')}</div>${fld('address','Address')}${fld('link','LinkedIn or website','text','linkedin.com/in/...')}`);
  h+=blk('pro','Profile',`${fld('profile','Short summary','area','2 to 4 lines about your experience and strengths')}<div class="hint">Each new line is shown as its own line. Start a line with "- " for a bullet look.</div>`);
- h+=blk('sk','Skills',`${d.skills.map((s,i)=>`<div class="skr"><input type="text" data-p="skills.${i}.name" value="${esc(s.name)}" aria-label="Skill"><input type="range" min="0" max="100" step="5" data-p="skills.${i}.level" value="${+s.level||0}" aria-label="Level"><button class="ib del" data-a="delskill" data-i="${i}" aria-label="Remove skill">&#x2715;</button></div>`).join('')}<button class="add" data-a="addskill">+ Add skill</button><div class="hint">Tip: tap a suggested skill above the page to add it.</div>`);
+ h+=blk('sk','Skills',`${d.skills.map((s,i)=>`<div class="skr"><input type="text" data-p="skills.${i}.name" value="${esc(s.name)}" aria-label="Skill"><div class="lv" role="group" aria-label="Level">${[1,2,3,4,5].map(n=>`<button data-a="lvl" data-i="${i}" data-v="${n}" class="${n<=lvl(s.level)?'on':''}" title="${n} - ${LV[n-1]}" aria-label="Level ${n}: ${LV[n-1]}"></button>`).join('')}<span>${LV[lvl(s.level)-1]}</span></div><button class="ib del" data-a="delskill" data-i="${i}" aria-label="Remove skill">&#x2715;</button></div>`).join('')}<button class="add" data-a="addskill">+ Add skill</button><div class="hint">Click the boxes to set a level from 1 (Beginner) to 5 (Expert). Tip: tap a suggested skill above the page to add it.</div>`);
  d.sections.forEach((s,si)=>{
   h+=blk('s'+si,esc(s.title||'Untitled section'),`<div class="ctl"><button class="ib" data-a="secup" data-i="${si}" aria-label="Move section up">&#8593;</button><button class="ib" data-a="secdown" data-i="${si}" aria-label="Move section down">&#8595;</button><button class="ib del" data-a="delsec" data-i="${si}">Delete section</button></div>
   <div class="row">${fld(`sections.${si}.title`,'Section title')}<label class="f">Icon<select data-p="sections.${si}.icon">${Object.keys(IC).filter(k=>!['cal','phone','mail','pin','link'].includes(k)).map(k=>`<option value="${k}"${s.icon===k?' selected':''}>${k}</option>`).join('')}</select></label></div>
@@ -502,7 +512,8 @@ ed.addEventListener('click',async e=>{
   case 'photo':$('#fPhoto').click();break;
   case 'nophoto':d.photo='';d.photoSrc='';changed(true);break;
   case 'adjphoto':openCrop(d.photoSrc||d.photo);break;
-  case 'addskill':d.skills.push({name:'',level:70});openSet.add('sk');changed(true);ed.querySelector(`[data-p="skills.${d.skills.length-1}.name"]`)?.focus();break;
+  case 'addskill':d.skills.push({name:'',level:60});openSet.add('sk');changed(true);ed.querySelector(`[data-p="skills.${d.skills.length-1}.name"]`)?.focus();break;
+  case 'lvl':d.skills[i].level=+b.dataset.v*20;changed(true);break;
   case 'delskill':d.skills.splice(i,1);changed(true);break;
   case 'adden':d.sections[i].entries.push({title:'',subtitle:'',date:'',details:''});openSet.add('s'+i);changed(true);ed.querySelector(`[data-p="sections.${i}.entries.${d.sections[i].entries.length-1}.title"]`)?.focus();break;
   case 'delen':if(await ask('Delete this entry?','It will be removed from your CV.'))d.sections[i].entries.splice(j,1),changed(true);break;
