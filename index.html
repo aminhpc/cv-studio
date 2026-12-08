@@ -109,6 +109,9 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .pw>.cv{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 6px 28px rgba(20,24,32,.22)}
 .pb{position:absolute;left:0;right:0;border-top:2px dashed rgba(220,38,38,.65);pointer-events:none;z-index:5}
 .pb::after{content:attr(data-p);position:absolute;right:6px;top:2px;font:600 11px Inter,sans-serif;color:#dc2626;background:#fff;padding:0 4px}
+#toast button{margin-left:12px;background:none;border:0;color:#93c5fd;font-weight:700;padding:4px 2px;cursor:pointer}
+#toast.act{pointer-events:auto}
+.btn.ur[disabled]{opacity:.35;cursor:default}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#16181d;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:50;max-width:90vw}
 #toast.on{opacity:1;transform:translateX(-50%)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
@@ -330,6 +333,8 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
   <div class="fname" id="fname"></div>
   <span class="sync" id="sync" hidden></span><span class="who hide-s" id="who" hidden></span>
   <div class="tb">
+    <button class="btn ur" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>&#8630;<span class="hide-s"> Undo</span></button>
+    <button class="btn ur" id="bRedo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>&#8631;<span class="hide-s"> Redo</span></button>
     <button class="btn" id="bHome">My CVs</button>
     <button class="btn pri" id="bPdf">Download PDF</button>
     <button class="btn" id="bOut" hidden>Sign out</button>
@@ -452,10 +457,20 @@ const snap=()=>clone({data:S.data,tpl:S.tpl,accent:S.accent,font:S.font,density:
 if(!S.docs.length){S.cur=uid();S.docs=[{id:S.cur,name:'',...snap(),updated:Date.now()}]}
 const curDoc=()=>S.docs.find(x=>x.id===S.cur);
 function syncCur(){const d=curDoc();if(d)Object.assign(d,snap(),{updated:Date.now()})}
-function loadDoc(id){syncCur();const d=S.docs.find(x=>x.id===id);if(!d)return;S.cur=id;S.data=norm(clone(d.data));S.tpl=d.tpl||'sidebar';S.accent=d.accent||'';S.font=d.font||'';S.density=d.density||1}
+function loadDoc(id){syncCur();const d=S.docs.find(x=>x.id===id);if(!d)return;S.cur=id;S.data=norm(clone(d.data));S.tpl=d.tpl||'sidebar';S.accent=d.accent||'';S.font=d.font||'';S.density=d.density||1;if(typeof H!=='undefined')histReset()}
 const docName=d=>{if(d.name)return d.name;const p=plain(d.data&&d.data.position||'').trim(),n=plain(d.data&&d.data.name||'').trim();return [p,n].filter(Boolean).join(' - ')||'Untitled CV'};
 function newDoc(name,data,look){syncCur();const id=uid();S.docs.push({id,name:name||'',data:norm(data),tpl:look?.tpl||S.tpl,accent:look?.accent??S.accent,font:look?.font??S.font,density:look?.density||S.density,updated:Date.now()});loadDoc(id);return id}
-let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{syncCur();localStorage.setItem(KEY,JSON.stringify({docs:S.docs,cur:S.cur,custom:S.custom,owner:(typeof user!=='undefined'&&user)?user.id:(S.owner||null)}))}catch(e){toast('Could not save in this browser (storage full or blocked).')}try{cloudPush()}catch(e){toast('Could not save in this browser (storage full or blocked).')}},300)};
+/* ---------- undo / redo (per CV, in memory) ---------- */
+const H={past:[],fut:[],last:null,t:null,busy:false};
+const snapStr=()=>JSON.stringify({data:{...S.data,photoSrc:''},tpl:S.tpl,accent:S.accent,font:S.font,density:S.density});
+function histReset(){H.past=[];H.fut=[];H.last=snapStr();clearTimeout(H.t);histUI()}
+function histCommit(){clearTimeout(H.t);if(H.busy)return;const cur=snapStr();if(H.last===null){H.last=cur;return}if(cur===H.last)return;H.past.push(H.last);if(H.past.length>80)H.past.shift();H.fut=[];H.last=cur;histUI()}
+function histUI(){const u=document.getElementById('bUndo'),r=document.getElementById('bRedo');if(u)u.disabled=!H.past.length;if(r)r.disabled=!H.fut.length}
+function histApply(str){const v=JSON.parse(str);const keepSrc=S.data.photo===v.data.photo?S.data.photoSrc:'';H.busy=true;S.data=norm({...v.data,photoSrc:keepSrc});S.tpl=v.tpl;S.accent=v.accent;S.font=v.font;S.density=v.density;H.last=str;
+ renderEditor();renderCV();renderSug();renderTplBar();if(typeof home!=='undefined'&&!home.hidden)renderHome();save();H.busy=false;histUI()}
+function undo(){histCommit();if(!H.past.length)return;H.fut.push(H.last);histApply(H.past.pop());toast('Undone.')}
+function redo(){histCommit();if(!H.fut.length)return;H.past.push(H.last);histApply(H.fut.pop());toast('Redone.')}
+let saveT;const save=()=>{clearTimeout(H.t);H.t=setTimeout(histCommit,500);clearTimeout(saveT);saveT=setTimeout(()=>{try{syncCur();localStorage.setItem(KEY,JSON.stringify({docs:S.docs,cur:S.cur,custom:S.custom,owner:(typeof user!=='undefined'&&user)?user.id:(S.owner||null)}))}catch(e){toast('Could not save in this browser (storage full or blocked).')}try{cloudPush()}catch(e){toast('Could not save in this browser (storage full or blocked).')}},300)};
 
 const tplById=id=>TEMPLATES.find(t=>t.id===id)||TEMPLATES[0];
 const look=()=>{const t=tplById(S.tpl);const a=S.accent||t.accent;return{t,a,font:S.font||t.font}};
@@ -578,12 +593,12 @@ ed.addEventListener('click',async e=>{
   case 'adjphoto':openCrop(d.photoSrc||d.photo);break;
   case 'addskill':d.skills.push({name:'',level:60});openSet.add('sk');changed(true);ed.querySelector(`[data-p="skills.${d.skills.length-1}.name"]`)?.focus();break;
   case 'lvl':d.skills[i].level=+b.dataset.v*20;changed(true);break;
-  case 'delskill':d.skills.splice(i,1);changed(true);break;
+  case 'delskill':{const n=d.skills[i]?.name;d.skills.splice(i,1);changed(true);histCommit();toast(`Skill${n?' "'+n+'"':''} deleted.`,'Undo',undo);break}
   case 'adden':d.sections[i].entries.push({title:'',subtitle:'',date:'',details:''});openSet.add('s'+i);changed(true);ed.querySelector(`[data-p="sections.${i}.entries.${d.sections[i].entries.length-1}.title"]`)?.focus();break;
-  case 'delen':if(await ask('Delete this entry?','It will be removed from your CV.'))d.sections[i].entries.splice(j,1),changed(true);break;
+  case 'delen':{const n=d.sections[i].entries[j]?.title;d.sections[i].entries.splice(j,1);changed(true);histCommit();toast(`Entry${n?' "'+n+'"':''} deleted.`,'Undo',undo);break}
   case 'enup':case 'endown':if(mv(d.sections[i].entries,j,a==='enup'?-1:1))changed(true);break;
   case 'secup':case 'secdown':{const di=a==='secup'?-1:1;if(mv(d.sections,i,di)){const o=openSet.has('s'+i);openSet.delete('s'+i);if(o)openSet.add('s'+(i+di));changed(true)}break}
-  case 'delsec':if(await ask('Delete this section?',`"${esc(d.sections[i].title)}" and its entries will be removed.`))d.sections.splice(i,1),changed(true);break;
+  case 'delsec':{const n=d.sections[i].title;d.sections.splice(i,1);changed(true);histCommit();toast(`Section "${n||'Untitled'}" deleted.`,'Undo',undo);break}
   case 'addsec':addSection(b.dataset.n,b.dataset.ic);break;
   case 'addcustom':{const n=await ask('New section',`<label class="f">Section name<input id="tplName" placeholder="e.g. Volunteer Work, Publications, Hobbies"></label><label class="f">Icon<select id="secIcon">${Object.keys(IC).filter(k=>!['cal','phone','mail','pin','link'].includes(k)).map(k=>`<option value="${k}">${k}</option>`).join('')}</select></label>`,true,()=>$('#secIcon').value);if(n!==false)addSection(n.v||'New section',n.x||'doc');break}
   case 'accent':S.accent=b.dataset.c;save();renderCV();renderTplBar();renderEditor();break;
@@ -641,7 +656,7 @@ function ask(title,body,input,extra){return new Promise(res=>{
  document.addEventListener('keydown',kd);
  $('#mGo').onclick=()=>{const v=input?($('#tplName')?.value.trim()??''):true;done(extra?{v,x:extra()}:v)};$('#mNo').onclick=()=>done(false);
 })}
-let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3200)}
+let tT;function toast(m,act,fn){const t=$('#toast');t.textContent=m;t.classList.toggle('act',!!act);if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{t.classList.remove('on','act');clearTimeout(tT);fn()};t.appendChild(b)}t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on','act'),act?7000:3200)}
 
 /* ---------- saving files (works standalone and inside Claude) ---------- */
 const inClaude=!!(window.claude&&typeof window.claude.use==='function');
@@ -756,8 +771,8 @@ home.addEventListener('click',async e=>{const b=e.target.closest('[data-h]');if(
  else if(h==='new'){openPicker()}
  else if(h==='new_old'){const d=S.data;newDoc('',{name:d.name,position:'',photo:d.photo,photoSrc:d.photoSrc,dob:d.dob,gender:d.gender,phone:d.phone,email:d.email,address:d.address,link:d.link,profile:'',skills:[],sections:clone(BLANK.sections)});save();showHome(false);ed.querySelector('[data-p=position]')?.focus()}
  else if(h==='del'){const d=S.docs.find(x=>x.id===id);if(!d||!await ask('Delete this CV?',`"${esc(docName(d))}" will be removed from this browser.`))return;
-  const i=S.docs.indexOf(d);S.docs.splice(i,1);if(!S.docs.length){S.docs=[{id:uid(),name:'',data:norm(clone(BLANK)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}]}
-  if(id===S.cur){S.cur='';loadDoc(S.docs[0].id)}save();renderHome();toast('CV deleted.')}
+  syncCur();const keep=clone(d);const i=S.docs.indexOf(d);S.docs.splice(i,1);let ph=null;if(!S.docs.length){ph=uid();S.docs=[{id:ph,name:'',data:norm(clone(BLANK)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}]}
+  if(id===S.cur){S.cur='';loadDoc(S.docs[0].id)}save();renderHome();toast(`"${docName(keep)}" deleted.`,'Undo',()=>{syncCur();const p=ph&&S.docs.find(x=>x.id===ph);if(p&&!p.data.name&&!p.data.position){S.docs=S.docs.filter(x=>x!==p)}S.docs.splice(Math.min(i,S.docs.length),0,keep);if(!S.docs.some(x=>x.id===S.cur)){S.cur='';loadDoc(keep.id)}else if(p&&S.cur===ph){S.cur='';loadDoc(keep.id)}save();renderHome();toast('CV restored.')})}
 });
 
 /* ---------- accounts (Supabase). Leave both empty to run without accounts. ---------- */
@@ -841,10 +856,13 @@ $('#pkGrid').addEventListener('click',e=>{const b=e.target.closest('[data-pick]'
  newDoc('',{name:d.name,position:$('#pkPos').value.trim(),photo:d.photo,photoSrc:d.photoSrc,dob:d.dob,gender:d.gender,phone:d.phone,email:d.email,address:d.address,link:d.link,profile:'',skills:[],sections:clone(BLANK.sections)},{tpl:b.dataset.pick,accent:'',font:'',density:1});
  $('#picker').classList.remove('on');openSet.clear();openSet.add('me');save();showHome(false);toast('New CV created. Your personal details were copied over.')});
 new ResizeObserver(()=>{if($('#picker').classList.contains('on'))for(const th of $('#pkGrid').querySelectorAll('.th'))th.firstElementChild.style.transform=`scale(${th.clientWidth/PAGE_W})`}).observe($('#pkGrid'));
+$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
+document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();const t=e.target;const typing=t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|email|tel|search|url|password|)$/.test(t.type)));
+ if(typing)return;if(k==='z'&&!e.shiftKey){e.preventDefault();undo()}else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();redo()}});
 /* ---------- tabs (phones) ---------- */
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.dataset.tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));fit()});
 
-renderEditor();renderCV();renderSug();renderTplBar();fromHash();window.addEventListener('hashchange',fromHash);
+renderEditor();renderCV();renderSug();renderTplBar();histReset();fromHash();window.addEventListener('hashchange',fromHash);
 document.fonts&&document.fonts.ready.then(()=>{renderCV();renderTplBar()});
 }
 </script>
