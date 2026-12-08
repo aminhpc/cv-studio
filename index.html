@@ -540,7 +540,7 @@ let rT;
 function changed(structural){
  save();
  if(structural)renderEditor();
- clearTimeout(rT);rT=setTimeout(()=>{renderCV();renderSug();renderTplBar()},structural?0:120);
+ clearTimeout(rT);rT=setTimeout(()=>{renderCV();renderSug();renderTplBar();if(typeof home!=='undefined'&&!home.hidden)renderHome()},structural?0:120);
 }
 const ed=$('#editor');
 ed.addEventListener('toggle',e=>{const d=e.target.closest('details');if(!d)return;d.open?openSet.add(d.dataset.id):openSet.delete(d.dataset.id)},true);
