@@ -775,19 +775,35 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return
 $('#aForgot').onclick=async()=>{const email=$('#aEmail').value.trim();if(!/^\S+@\S+\.\S+$/.test(email))return aMsg('Type your email above first, then press "Forgot password?" again.');
  try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;aMsg('We sent a reset link to '+email+'.',true)}catch(err){aMsg(niceErr(err))}};
 const forCloud=()=>({docs:S.docs.map(d=>({...d,data:{...d.data,photoSrc:''}})),custom:S.custom});
+let cloudRow=false,loginBusy=null,retryT=null;
+const mergeDocs=(a,b)=>{const m=new Map();for(const d of [...a,...b]){if(!d||!d.id||!d.data)continue;const o=m.get(d.id);if(!o||(d.updated||0)>(o.updated||0))m.set(d.id,d)}return [...m.values()]};
 function cloudPush(){if(!sb||!user||!cloudReady)return;clearTimeout(cloudT);setSync('Saving...');
- cloudT=setTimeout(async()=>{try{const {error}=await sb.from('cv_store').upsert({user_id:user.id,...forCloud(),updated_at:new Date().toISOString()});if(error)throw error;setSync('Saved')}catch(e){setSync('Not synced, saved on this device')}},1200)}
-function applyCloud(docs,custom){S.docs=docs.filter(d=>d&&d.id&&d.data);S.custom=Array.isArray(custom)?custom:[];S.cur='';loadDoc(S.docs[0].id);}
-async function onLogin(u){user=u;cloudReady=false;$('#who').textContent=u.email||'';$('#who').hidden=false;$('#bOut').hidden=false;showAuth(false);setSync('Loading...');
+ cloudT=setTimeout(async()=>{const uidNow=user&&user.id;if(!uidNow)return;
+  try{const body={...forCloud(),updated_at:new Date().toISOString()};
+   if(cloudRow){const {data,error}=await sb.from('cv_store').update(body).eq('user_id',uidNow).select('user_id');if(error)throw error;if(!data||!data.length)throw new Error('row missing')}
+   else{const {error}=await sb.from('cv_store').insert({user_id:uidNow,...body});
+    if(error){if(String(error.code)==='23505'){cloudReady=false;await cloudLoad(true);return}throw error}cloudRow=true}
+   setSync('Saved')}
+  catch(e){setSync('Not synced yet, saved on this device');clearTimeout(retryT);retryT=setTimeout(cloudPush,15000)}},1200)}
+function applyCloud(docs,custom){S.docs=docs.filter(d=>d&&d.id&&d.data);S.custom=Array.isArray(custom)?custom:[];S.cur='';loadDoc(S.docs[0].id)}
+/* read the account first; never write until the read has succeeded */
+async function cloudLoad(merge){const u=user;if(!u)return;setSync('Loading...');
  try{const {data,error}=await sb.from('cv_store').select('docs,custom').eq('user_id',u.id).maybeSingle();if(error)throw error;
-  if(data&&Array.isArray(data.docs)&&data.docs.length){applyCloud(data.docs,data.custom)}
+  if(user!==u)return;
+  cloudRow=!!data;
+  if(data&&Array.isArray(data.docs)&&data.docs.length){const local=merge&&S.owner===u.id?S.docs:[];applyCloud(mergeDocs(data.docs,local),data.custom)}
   else{const local=S.owner&&S.owner!==u.id?[]:S.docs.filter(d=>d.data&&d.data.name&&d.data.name!==SAMPLE.name);
    if(local.length&&await ask('Bring your CVs into this account?',`This browser has ${local.length} CV${local.length>1?'s':''} saved. Add ${local.length>1?'them':'it'} to <b>${esc(u.email)}</b>?`)){S.docs=local;S.cur='';loadDoc(local[0].id)}
-   else{S.cur=uid();S.docs=[{id:S.cur,name:'',data:norm(clone(SAMPLE)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}];S.cur='';loadDoc(S.docs[0].id)}}
-  S.owner=u.id;cloudReady=true;cloudPush();
- }catch(e){setSync('Offline, saved on this device');cloudReady=true}
- if(!home.hidden)renderHome();renderEditor();renderCV();renderSug();renderTplBar();save()}
-function onLogout(){user=null;cloudReady=false;S.owner=null;try{localStorage.removeItem(KEY)}catch(e){}
+   else{S.docs=[{id:uid(),name:'',data:norm(clone(SAMPLE)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}];S.cur='';loadDoc(S.docs[0].id)}}
+  S.owner=u.id;cloudReady=true;setSync('Saved');
+  if(!home.hidden)renderHome();renderEditor();renderCV();renderSug();renderTplBar();save();
+ }catch(e){cloudReady=false;setSync('Could not reach your account, retrying...');clearTimeout(retryT);retryT=setTimeout(()=>cloudLoad(true),10000)}}
+async function onLogin(u){if(user&&user.id===u.id&&loginBusy)return loginBusy;
+ user=u;cloudReady=false;cloudRow=false;$('#who').textContent=u.email||'';$('#who').hidden=false;$('#bOut').hidden=false;showAuth(false);
+ if(S.owner&&S.owner!==u.id){S.docs=[{id:uid(),name:'',data:norm(clone(SAMPLE)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}];S.cur='';loadDoc(S.docs[0].id);S.owner=null}
+ renderEditor();renderCV();renderSug();renderTplBar();
+ loginBusy=cloudLoad(true);try{await loginBusy}finally{loginBusy=null}}
+function onLogout(){user=null;cloudReady=false;cloudRow=false;clearTimeout(retryT);clearTimeout(cloudT);S.owner=null;try{localStorage.removeItem(KEY)}catch(e){}
  S.cur=uid();S.docs=[{id:S.cur,name:'',data:norm(clone(SAMPLE)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}];S.cur='';loadDoc(S.docs[0].id);S.custom=[];
  $('#who').hidden=true;$('#bOut').hidden=true;setSync('');renderEditor();renderCV();renderSug();renderTplBar();showAuth(true);aSet('in')}
 $('#bOut').onclick=async()=>{if(!await ask('Sign out?','Your CVs stay saved in your account.'))return;clearTimeout(cloudT);try{await sb.auth.signOut()}catch(e){}onLogout()};
@@ -797,7 +813,7 @@ async function initAuth(){if(!authOn)return;showAuth(true);
   sb.auth.onAuthStateChange(async(ev,session)=>{
    if(ev==='PASSWORD_RECOVERY'){showAuth(false);const p=await ask('Choose a new password','<label class="f">New password<input id="tplName" type="password" minlength="6"></label>',true);if(p&&p.length>=6){const {error}=await sb.auth.updateUser({password:p});toast(error?niceErr(error):'Password updated.')}}
    if(ev==='SIGNED_IN'&&session&&(!user||user.id!==session.user.id))setTimeout(()=>onLogin(session.user),0)});
-  const {data:{session}}=await sb.auth.getSession();if(session)await onLogin(session.user);else if(S.owner){onLogout()}
+  const {data:{session}}=await sb.auth.getSession();if(session)await onLogin(session.user);
  }catch(e){aMsg('Cannot load sign-in. Check your internet connection and reload.')}}
 initAuth();
 /* ---------- tabs (phones) ---------- */
