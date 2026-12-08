@@ -267,22 +267,23 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='cvstudio.v1';
+const KEY='cvstudio.v2';
 const PAGE_W=794,PAGE_H=1123;
 
 /* ---------- sample data (from the uploaded CV) ---------- */
 const SAMPLE={
- name:'Nguyen Van An',position:'Quality Engineer',photo:'',
- dob:'March 12, 1997',gender:'Male',phone:'0900 000 000',email:'nguyenvanan@example.com',
- address:'District 1, Ho Chi Minh City',link:'linkedin.com/in/nguyenvanan',
- profile:'- Quality Engineer with 3 years of experience in in-line process control and root cause analysis.\n- Skilled in data-driven problem solving and CAPA implementation to improve yield.\n- Strong English communication skills for cross-functional teamwork.',
- skills:[{name:'8D | 5 Whys | FMEA | Control Plan | CAPA',level:85},{name:'English: Professional working proficiency',level:80},{name:'Microsoft Excel | PowerPoint | Minitab',level:75}],
+ name:'Huynh Nhat Minh',position:'Process Quality Engineer',photo:'',
+ dob:'January 27, 1998',gender:'Male',phone:'0918 292 538',email:'huynhnhatminh270198@gmail.com',
+ address:'95/17 Vo Van Ngan, Linh Chieu, Thu Duc, Ho Chi Minh City',link:'',
+ profile:'- Quality Engineer with 2 years of experience in manufacturing quality and in-line process control, involvement in handling customer-related quality issues and root cause analysis.\n- Experienced in defect analysis, data-driven problem solving, and CAPA implementation to improve product quality and process performance.\n- Strong English communication skills, capable of reporting quality issues and supporting cross-functional discussions.',
+ skills:[{name:'Quality Tools & Methods: 8D | 5 Whys | Control Plan | Basic FMEA | CAPA',level:85},{name:'English: Strong communication skills',level:80},{name:'Microsoft Excel | PowerPoint | MS Office',level:85}],
  sections:[
-  {title:'Education',icon:'cap',entries:[{title:'University of Technology',subtitle:'Bachelor of Mechanical Engineering',date:'2015 - 2019',details:'GPA: 3.2/4.0\n- Focus on manufacturing processes and CAD/CAM.'}]},
+  {title:'Education',icon:'cap',entries:[{title:'Ho Chi Minh City University of Technology and Education',subtitle:'Major: Mechanical Engineering (Industrial Design)',date:'2016 - 2020',details:'GPA: 7.63/10\n- Specialized in designing industrial product appearance and manufacturing processes.\n- Proficient in using CAD/CAM software for design and machining simulation, including: Inventor, AutoCAD, Creo, and WinNC.'}]},
   {title:'Work Experience',icon:'bag',entries:[
-   {title:'ABC Manufacturing Co., Ltd.',subtitle:'Quality Engineer',date:'July 2021 - Present',details:'- Audited in-line processes for welding, CNC and coating to keep production stable.\n- Analyzed top defects weekly and led corrective actions, cutting scrap rate by 15%.\n- Built IPQC checklists, control plans and inspection standards.\n- Trained and supervised a team of 6 IPQC technicians.'},
-   {title:'XYZ Engineering',subtitle:'QC Inspector',date:'June 2019 - June 2021',details:'- Inspected incoming parts and final products against drawings and standards.\n- Prepared daily and monthly quality reports.'}]},
-  {title:'Certificates',icon:'award',entries:[{title:'Six Sigma Yellow Belt',subtitle:'',date:'2022',details:''}]}
+   {title:'Independent Content Creator',subtitle:'Self-Employed',date:'May 2024 - Aug 2026',details:'- Produced digital video content (film & finance topics) using AI tools, CapCut, and Photoshop.\n- Managed personal video editing, scripting, and production schedules independently.'},
+   {title:'Zeder Viet Nam',subtitle:'IPQC Engineer',date:'June 2021 - June 2023',details:'- Conducted in-line process quality audits for welding, CNC lathe, and powder coating operations to ensure production stability and compliance with quality standards.\n- Monitored daily defect rate, analyzed top defect trends, and implemented corrective actions to improve yield and reduce scrap rate.\n- Coordinated containment actions and followed up corrective and preventive actions (CAPA) to prevent recurrence of quality issues.\n- Developed and updated IPQC checklists, control plans, and inspection standards for process consistency.\n- Controlled and standardized master samples and limit samples, ensuring periodic verification and alignment with engineering changes.\n- Managed and supervised a team of IPQC technicians, assigning inspection tasks, providing on-job training, and ensuring adherence to quality control strategies.\n- Prepared daily, weekly, and monthly quality performance reports (defect rate, trend analysis) to support continuous improvement initiatives.'},
+   {title:'HLS Engineering Group',subtitle:'Mechanical Engineering Intern',date:'June - August 2019',details:'- Designed and simulated components of a welding robot for the car bodywork sector using CATIA software.\n- Collaborated effectively within a professional team environment to support project goals.\n- Developed professional communication skills through writing technical reports and correspondence with supervisors.'}]},
+  {title:'Courses',icon:'doc',entries:[{title:'Viet Hieu English Center',subtitle:'',date:'June 2020 - May 2021',details:'- Developed comprehensive English speaking and listening skills, progressing from basic to advanced levels.'}]}
  ]};
 const BLANK={name:'',position:'',photo:'',dob:'',gender:'',phone:'',email:'',address:'',link:'',profile:'',skills:[],
  sections:[{title:'Education',icon:'cap',entries:[]},{title:'Work Experience',icon:'bag',entries:[]}]};
