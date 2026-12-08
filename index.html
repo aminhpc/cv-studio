@@ -416,7 +416,7 @@ function renderEditor(){
  <label class="f">Font<select data-a="font">${FONTS.map(([v,n])=>`<option value="${esc(v)}"${S.font===v?' selected':''}>${n}</option>`).join('')}</select></label>
  <div class="f" style="font-size:12.5px;color:var(--mut)">Text size (use Compact to fit one page)</div><div class="seg">${[[0.92,'Compact'],[1,'Normal'],[1.07,'Large']].map(([v,n])=>`<button data-a="dens" data-v="${v}" class="${S.density===v?'on':''}">${n}</button>`).join('')}</div>
  <button class="add" data-a="savetpl">Save this look as my template</button>`);
- h+=blk('dt','Data',`<div class="hint">Your CV is saved automatically in this browser. Use a backup file to move it to another computer.</div><div class="sw"><button class="chip" data-a="json">Save data (.json)</button><button class="chip" data-a="load">Load data</button><button class="chip" data-a="sample">Load sample CV</button><button class="chip" data-a="blank">Start blank</button></div>`);
+ h+=blk('dt','Data',`<div class="hint">Your CV is saved automatically in this browser. Use a backup file or your private link to move it to another computer.</div><div class="sw"><button class="chip" data-a="json">Save data (.json)</button><button class="chip" data-a="load">Load data</button><button class="chip" data-a="link">Copy my private link</button><button class="chip" data-a="sample">Load sample CV</button><button class="chip" data-a="blank">Start blank</button></div>`);
  $('#editor').innerHTML=h;
 }
 let rT;
@@ -460,6 +460,7 @@ ed.addEventListener('click',async e=>{
   case 'savetpl':{const n=await ask('Save as my template',`<label class="f">Name<input id="tplName" value="${esc(tplById(S.tpl).name)} (mine)"></label>`,true);if(n!==false){S.custom.push({name:n||'My template',tpl:S.tpl,accent:S.accent||look().a,font:S.font,density:S.density});save();renderTplBar();toast('Saved. It now appears in the template bar.')}break}
   case 'json':exportJson();break;
   case 'load':$('#fJson').click();break;
+  case 'link':try{await navigator.clipboard.writeText(await makeLink());toast('Private link copied. Anyone with this link sees your CV, so share it carefully.')}catch(e){toast('Could not copy the link in this browser.')}break;
   case 'sample':if(await ask('Load the sample CV?','This replaces what is in the editor now.')){S.data=norm(clone(SAMPLE));changed(true)}break;
   case 'blank':if(await ask('Start a blank CV?','This clears the editor. Save a data backup first if you want to keep it.')){S.data=norm(clone(BLANK));openSet.clear();openSet.add('me');changed(true)}break;
  }
@@ -496,14 +497,27 @@ async function saveFile(filename,blob){
 }
 function exportJson(){saveFile(fileBase()+'.json',new Blob([JSON.stringify({app:'cv-studio',version:1,data:S.data,tpl:S.tpl,accent:S.accent,font:S.font,density:S.density,custom:S.custom},null,2)],{type:'application/json'})).then(ok=>ok&&toast('Data backup saved.'))}
 $('#bJson').onclick=exportJson;$('#bLoad').onclick=()=>$('#fJson').click();
-$('#fJson').addEventListener('change',e=>{
- const f=e.target.files[0];e.target.value='';if(!f)return;
- f.text().then(t=>{const v=JSON.parse(t);if(!v||!v.data)throw 0;S.data=norm(v.data);
+function applyBackup(v){if(!v||!v.data)throw 0;S.data=norm(v.data);
   if(v.tpl&&TEMPLATES.some(x=>x.id===v.tpl))S.tpl=v.tpl;S.accent=typeof v.accent==='string'&&/^#[0-9a-f]{3,6}$/i.test(v.accent)?v.accent:'';S.font=FONTS.some(f=>f[0]===v.font)?v.font:'';S.density=[0.92,1,1.07].includes(v.density)?v.density:1;
   if(Array.isArray(v.custom))for(const c of v.custom)if(c&&TEMPLATES.some(x=>x.id===c.tpl)&&!S.custom.some(o=>o.name===c.name))S.custom.push({name:String(c.name||'Imported').slice(0,60),tpl:c.tpl,accent:/^#[0-9a-f]{3,6}$/i.test(c.accent)?c.accent:'',font:FONTS.some(f=>f[0]===c.font)?c.font:'',density:[0.92,1,1.07].includes(c.density)?c.density:1});
+}
+$('#fJson').addEventListener('change',e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ f.text().then(t=>{applyBackup(JSON.parse(t));
   changed(true);toast('CV data loaded.')}).catch(()=>toast('That file is not a CV Studio backup.'));
 });
 
+
+/* ---------- private link: CV data travels in the #hash, never in the site's files ---------- */
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode(...u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+async function makeLink(){const json=JSON.stringify({app:'cv-studio',version:1,data:S.data,tpl:S.tpl,accent:S.accent,font:S.font,density:S.density});
+ const buf=await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+ return location.origin+location.pathname+'#cv='+b64u(new Uint8Array(buf))}
+async function fromHash(){const h=location.hash;if(!h.startsWith('#cv='))return;
+ try{const b=h.slice(4).replace(/-/g,'+').replace(/_/g,'/');const bin=Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+  const txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  applyBackup(JSON.parse(txt));history.replaceState(null,'',location.pathname);changed(true);toast('Your CV is loaded and saved in this browser.')}
+ catch(e){toast('This CV link could not be read.')}}
 /* ---------- PDF export ---------- */
 async function makePdf(){
  if(!window.html2canvas||!window.jspdf){toast('PDF tools are still loading. Try again in a moment.');return}
@@ -565,7 +579,7 @@ if(!inClaude){const bp=$('#bPrint');bp.hidden=false;bp.onclick=()=>{const old=do
 /* ---------- tabs (phones) ---------- */
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.dataset.tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));fit()});
 
-renderEditor();renderCV();renderSug();renderTplBar();
+renderEditor();renderCV();renderSug();renderTplBar();fromHash();window.addEventListener('hashchange',fromHash);
 document.fonts&&document.fonts.ready.then(()=>{renderCV();renderTplBar()});
 }
 </script>
