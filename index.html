@@ -164,7 +164,7 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 }
 
 /* ---------- CV paper (shared) ---------- */
-.cv{width:794px;min-height:1123px;background:#fff;color:#2b2f36;font-size:calc(11px*var(--d,1));line-height:1.45;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact;position:relative}
+.cv{width:794px;min-height:1123px;background:#fff;color:#2b2f36;font-size:calc(12px*var(--d,1));line-height:1.45;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact;position:relative}
 .cv *{box-sizing:border-box}
 .cv .ln{margin:0 0 .15em;white-space:pre-wrap;overflow-wrap:break-word}
 .cv .ph{background:#dfe3ea center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
@@ -177,7 +177,7 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .cv .bar i{flex:1;height:100%;display:block}
 
 /* Blue sidebar (modelled on the uploaded CV) */
-.t-sidebar{display:flex;font-family:"Roboto Condensed",Arial,sans-serif;font-weight:300}
+.t-sidebar{display:flex;font-family:"Roboto Condensed",Arial,sans-serif;font-weight:400}
 .t-sidebar .sb{width:30%;flex:none;background:linear-gradient(180deg,var(--ad) 0,var(--a) 22%);color:#fff;padding:2.6em 1.6em 2em}
 .t-sidebar .ph{width:13.6em;height:13.6em;border-radius:50%;border:.35em solid #fff;margin:0 auto 1.2em;font-size:1em}
 .t-sidebar .nm{font-size:1.75em;font-weight:700;text-align:center;line-height:1.15;text-transform:uppercase}
@@ -197,8 +197,8 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .t-sidebar .st span{width:3.1em;height:3.1em;border-radius:50%;background:var(--ad);display:flex;align-items:center;justify-content:center}
 .t-sidebar .st h2{margin:0;font-size:1.6em;font-weight:700;text-transform:uppercase;color:#253041}
 .t-sidebar .et,.t-sidebar .ed{text-transform:uppercase;color:#2a2f38;font-size:1.02em}
-.t-sidebar .es{margin:.1em 0 .6em;color:#3b414b}
-.t-sidebar .ex{color:#454b55}
+.t-sidebar .es{margin:.1em 0 .6em;color:#2f343b;font-style:italic}
+.t-sidebar .ex{color:#2f343b}
 
 /* Classic */
 .t-classic{font-family:"Source Serif 4",Georgia,serif;padding:3.6em 4.4em;color:#22252b}
@@ -636,7 +636,7 @@ async function makePdf(){
    if(cut<start+lim*0.5)cut=start+lim;
    breaks.push(cut);start=cut;
   }
-  const SC=2.5;
+  const SC=3;
   const canvas=await html2canvas(node,{scale:SC,useCORS:true,backgroundColor:'#ffffff',logging:false,width:PAGE_W,height:H,windowWidth:PAGE_W});
   const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'pt',format:'a4',compress:true});
   const PW=pdf.internal.pageSize.getWidth(),PH=pdf.internal.pageSize.getHeight(),k=PW/PAGE_W;
