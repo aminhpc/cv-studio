@@ -117,6 +117,27 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .cropbox .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .cropbox .acts button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--field)}
 .cropbox .acts .go{background:var(--act);color:#fff;border-color:var(--act)}
+.home{position:fixed;left:0;right:0;top:58px;bottom:0;background:var(--bg);overflow-y:auto;z-index:30}
+.hwrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 60px}
+.hhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.hhead h1{margin:0;font-size:32px;line-height:1.05}
+.hhead span{color:var(--mut);font-size:15px;flex:1}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.hcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.hcard.cur{outline:2px solid var(--act)}
+.hth{display:block;width:100%;padding:14px 14px 0;background:var(--field);border:0;cursor:pointer}
+.hth>div{position:relative;width:100%;aspect-ratio:794/560;overflow:hidden;border-radius:6px 6px 0 0;box-shadow:0 1px 4px rgba(0,0,0,.18);background:#fff}
+.hth>div>div{position:absolute;left:0;top:0;transform-origin:0 0}
+.hinfo{padding:10px 14px 4px}
+.hinfo b{display:block;font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hinfo small{color:var(--mut);font-size:13px}
+.hact{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 14px;margin-top:auto}
+.hact button{min-height:34px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:13px}
+.hact button:hover{border-color:var(--act)}
+.hact .go{background:var(--act);color:#fff;border-color:var(--act)}
+.hact .del:hover{border-color:#dc2626;color:#dc2626}
+.hnew{border:2px dashed var(--line);border-radius:12px;background:transparent;color:var(--act);font-weight:600;font-size:16px;min-height:240px}
+.hnew:hover{border-color:var(--act)}
 #offscreen{position:fixed;left:-20000px;top:0;width:794px}
 @media (max-width:900px){
  .app{grid-template-columns:minmax(0,1fr)}
@@ -257,9 +278,10 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
   <div class="brand"><i></i><span>CV Studio</span></div>
   <div class="fname" id="fname"></div>
   <div class="tb">
+    <button class="btn" id="bHome">My CVs</button>
     <button class="btn hide-s" id="bJson" title="Save your CV data as a .json backup">Save data</button>
     <button class="btn hide-s" id="bLoad" title="Load a .json backup">Load data</button>
-    <button class="btn" id="bPrint" hidden title="Print or save as PDF with selectable text">Print</button>
+    <button class="btn hide-s" id="bPrint" hidden title="Print or save as PDF with selectable text">Print</button>
     <button class="btn pri" id="bPdf">Download PDF</button>
   </div>
 </header>
@@ -272,6 +294,7 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
     <div class="vp" id="vp"><div class="pw" id="pw"><div id="cv" class="cv"></div></div></div>
   </section>
 </main>
+<section class="home" id="home" hidden aria-label="All my CVs"><div class="hwrap"><div class="hhead"><h1>My CVs</h1><span id="hcount"></span><button class="btn pri" id="hNew">+ New CV</button></div><div class="hgrid" id="hgrid"></div><p class="hint">Your CVs are saved in this browser only. To keep them safe or move them to another computer, use "Back up all CVs" in the Data section of the editor.</p></div></section>
 <div class="modal" id="modal"><div><h3 id="mT"></h3><div id="mB"></div><div class="acts"><button id="mNo">Cancel</button><button class="go" id="mGo">OK</button></div></div></div>
 <div class="modal" id="crop"><div class="cropbox"><h3>Adjust photo</h3><div class="cropv" id="cropv"><img id="cropimg" alt=""></div><div class="cropz"><span>Zoom</span><input type="range" id="cropz" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></div><div class="hint">Drag the photo to move your face into the circle.</div><div class="acts"><button id="cNo">Cancel</button><button class="go" id="cGo">Use photo</button></div></div></div>
 <input type="file" id="fPhoto" accept="image/*" hidden>
@@ -425,7 +448,7 @@ function renderEditor(){
  const d=S.data;const {t,a}=look();
  const blk=(id,title,body)=>`<details class="blk" data-id="${id}"${openSet.has(id)?' open':''}><summary>${title}</summary><div class="bd">${body}</div></details>`;
  let h='';
- h+=`<div class="mycv"><label class="f">My CVs (${S.docs.length})<select data-a="pickcv">${S.docs.map(x=>`<option value="${esc(x.id)}"${x.id===S.cur?' selected':''}>${esc(x.id===S.cur?docName({name:x.name,data:S.data}):docName(x))}</option>`).join('')}</select></label><div class="sw"><button class="chip own" data-a="newcv">+ New CV</button><button class="chip" data-a="dupcv">Duplicate</button><button class="chip" data-a="rencv">Rename</button><button class="chip" data-a="delcv">Delete</button></div><div class="hint">Every change is saved automatically. Make one CV per position you apply for.</div></div>`;
+ h+=`<div class="mycv"><label class="f">My CVs (${S.docs.length})<select data-a="pickcv">${S.docs.map(x=>`<option value="${esc(x.id)}"${x.id===S.cur?' selected':''}>${esc(x.id===S.cur?docName({name:x.name,data:S.data}):docName(x))}</option>`).join('')}</select></label><div class="sw"><button class="chip own" data-a="newcv">+ New CV</button><button class="chip" data-a="dupcv">Duplicate</button><button class="chip" data-a="rencv">Rename</button><button class="chip" data-a="delcv">Delete</button><button class="chip" data-a="home">See all CVs</button></div><div class="hint">Every change is saved automatically. Make one CV per position you apply for.</div></div>`;
  h+=blk('me','Personal details',`<div class="phrow"><div class="phprev" style="${/^data:image\//.test(d.photo)?`background-image:url('${d.photo}')`:''}"></div><button class="ib" data-a="photo">${d.photo?'Change photo':'Add photo'}</button>${d.photo?'<button class="ib" data-a="adjphoto">Adjust</button><button class="ib del" data-a="nophoto">Remove</button>':''}</div>
  ${fld('name','Full name','text','e.g. Nguyen Van An')}${fld('position','Position you are applying for','text','e.g. Process Quality Engineer')}
  <div class="row">${fld('dob','Date of birth')}${fld('gender','Gender')}</div><div class="row">${fld('phone','Phone','tel')}${fld('email','Email','email')}</div>${fld('address','Address')}${fld('link','LinkedIn or website','text','linkedin.com/in/...')}`);
@@ -493,8 +516,9 @@ ed.addEventListener('click',async e=>{
   case 'savetpl':{const n=await ask('Save as my template',`<label class="f">Name<input id="tplName" value="${esc(tplById(S.tpl).name)} (mine)"></label>`,true);if(n!==false){S.custom.push({name:n||'My template',tpl:S.tpl,accent:S.accent||look().a,font:S.font,density:S.density});save();renderTplBar();toast('Saved. It now appears in the template bar.')}break}
   case 'json':exportJson();break;
   case 'jsonall':exportAll();break;
+  case 'home':showHome(true);break;
   case 'newcv':{const d=S.data;newDoc('',{name:d.name,position:'',photo:d.photo,photoSrc:d.photoSrc,dob:d.dob,gender:d.gender,phone:d.phone,email:d.email,address:d.address,link:d.link,profile:'',skills:[],sections:clone(BLANK.sections)});openSet.clear();openSet.add('me');changed(true);toast('New CV created. Your personal details were copied over.');ed.querySelector('[data-p=position]')?.focus();break}
-  case 'dupcv':{const n=docName({name:curDoc()?.name,data:S.data});newDoc(n+' (copy)',clone(S.data),snap());changed(true);toast('Copied. You are now editing the copy.');break}
+  case 'dupcv':{newDoc('',clone(S.data),snap());changed(true);toast('Copied. You are now editing the copy.');break}
   case 'rencv':{const n=await ask('Rename this CV',`<label class="f">Name<input id="tplName" value="${esc(docName({name:curDoc()?.name,data:S.data}))}"></label><div class="hint">Leave empty to use "Position - Name".</div>`,true);if(n!==false){curDoc().name=n;changed(true)}break}
   case 'delcv':{if(!await ask('Delete this CV?',`"${esc(docName({name:curDoc()?.name,data:S.data}))}" will be removed from this browser.`))break;const i=S.docs.findIndex(x=>x.id===S.cur);S.docs.splice(i,1);if(!S.docs.length){S.cur=uid();S.docs=[{id:S.cur,name:'',data:norm(clone(BLANK)),tpl:'sidebar',accent:'',font:'',density:1}]}const nx=S.docs[Math.max(0,i-1)];S.cur='';loadDoc(nx.id);changed(true);toast('CV deleted.');break}
   case 'load':$('#fJson').click();break;
@@ -633,6 +657,30 @@ $('#bPdf').onclick=makePdf;
 /* print: real vector text; the browser names the file after the page title */
 if(!inClaude){const bp=$('#bPrint');bp.hidden=false;bp.onclick=()=>{const old=document.title;document.title=fileBase();const pb=[...cvEl.querySelectorAll('.pb')];pb.forEach(x=>x.remove());const tr=cvEl.style.transform;cvEl.style.transform='none';window.print();cvEl.style.transform=tr;document.title=old;renderCV()}}
 
+
+/* ---------- My CVs overview ---------- */
+const home=$('#home');
+function renderHome(){syncCur();
+ const docs=[...S.docs].sort((a,b)=>(b.updated||0)-(a.updated||0));
+ $('#hcount').textContent=docs.length+(docs.length===1?' CV':' CVs');
+ $('#hgrid').innerHTML=docs.map(d=>{const t=tplById(d.tpl),a=d.accent||t.accent,at=cvAttrs(t,a,d.font||t.font,d.density||1);const dd=norm(clone(d.data));
+  const when=d.updated?new Date(d.updated).toLocaleString([], {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  return `<article class="hcard${d.id===S.cur?' cur':''}"><button class="hth" data-h="open" data-id="${esc(d.id)}" aria-label="Open ${esc(docName(d))}"><div><div class="${at.cls}" style="${at.style}">${t.render(dd)}</div></div></button><div class="hinfo"><b>${esc(docName(d))}</b><small>${esc(t.name)}${when?' &middot; edited '+esc(when):''}</small></div><div class="hact"><button class="go" data-h="open" data-id="${esc(d.id)}">Open</button><button data-h="pdf" data-id="${esc(d.id)}">PDF</button><button data-h="dup" data-id="${esc(d.id)}">Duplicate</button><button class="del" data-h="del" data-id="${esc(d.id)}">Delete</button></div></article>`}).join('')+`<button class="hnew" data-h="new">+ New CV</button>`;
+ const k=()=>{for(const el of home.querySelectorAll('.hth>div')){const w=el.clientWidth;el.firstElementChild.style.transform=`scale(${w/PAGE_W})`}};k();requestAnimationFrame(k);
+}
+const homeObs=new ResizeObserver(()=>{if(!home.hidden)for(const el of home.querySelectorAll('.hth>div'))el.firstElementChild.style.transform=`scale(${el.clientWidth/PAGE_W})`});homeObs.observe(home);
+function showHome(on){home.hidden=!on;$('#bHome').textContent=on?'Back to editor':'My CVs';if(on)renderHome();else{renderEditor();renderCV();renderSug();renderTplBar()}}
+$('#bHome').onclick=()=>showHome(home.hidden);
+$('#hNew').onclick=()=>home.querySelector('[data-h=new]').click();
+home.addEventListener('click',async e=>{const b=e.target.closest('[data-h]');if(!b)return;const id=b.dataset.id,h=b.dataset.h;
+ if(h==='open'){loadDoc(id);save();showHome(false)}
+ else if(h==='pdf'){loadDoc(id);save();showHome(false);await makePdf()}
+ else if(h==='dup'){loadDoc(id);newDoc('',clone(S.data),snap());save();renderHome();toast('Copy created.')}
+ else if(h==='new'){const d=S.data;newDoc('',{name:d.name,position:'',photo:d.photo,photoSrc:d.photoSrc,dob:d.dob,gender:d.gender,phone:d.phone,email:d.email,address:d.address,link:d.link,profile:'',skills:[],sections:clone(BLANK.sections)});save();showHome(false);ed.querySelector('[data-p=position]')?.focus()}
+ else if(h==='del'){const d=S.docs.find(x=>x.id===id);if(!d||!await ask('Delete this CV?',`"${esc(docName(d))}" will be removed from this browser.`))return;
+  const i=S.docs.indexOf(d);S.docs.splice(i,1);if(!S.docs.length){S.docs=[{id:uid(),name:'',data:norm(clone(BLANK)),tpl:'sidebar',accent:'',font:'',density:1,updated:Date.now()}]}
+  if(id===S.cur){S.cur='';loadDoc(S.docs[0].id)}save();renderHome();toast('CV deleted.')}
+});
 /* ---------- tabs (phones) ---------- */
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.body.dataset.tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));fit()});
 
