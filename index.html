@@ -61,6 +61,8 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .ib.del:hover{border-color:#dc2626;color:#dc2626}
 .add{width:100%;min-height:40px;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--act);font-weight:600}
 .add:hover{border-color:var(--act)}
+.mycv{border:1px solid var(--line);border-radius:10px;padding:12px 14px 4px;margin:0 0 10px;background:var(--field)}
+.mycv select{font-weight:600}
 .addsec{border:2px dashed var(--act);border-radius:10px;padding:12px 14px;margin:0 0 10px}
 .addh{font-weight:700;color:var(--act);margin-bottom:2px}
 .chip.own{background:var(--act);color:#fff;border-color:var(--act)}
@@ -347,10 +349,19 @@ const catOf=p=>{p=' '+String(p||'').toLowerCase()+' ';if(!p.trim())return GENERA
 /* ---------- state ---------- */
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S={data:clone(SAMPLE),tpl:'sidebar',accent:'',font:'',density:1,custom:[]};
-try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);if(v&&v.data)S=Object.assign(S,v)}}catch(e){}
+S.docs=[];S.cur='';
+try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);if(v&&Array.isArray(v.docs)&&v.docs.length){S.docs=v.docs;S.cur=v.cur;S.custom=v.custom||[];const d=S.docs.find(x=>x.id===S.cur)||S.docs[0];S.cur=d.id;Object.assign(S,{data:d.data,tpl:d.tpl||'sidebar',accent:d.accent||'',font:d.font||'',density:d.density||1})}else if(v&&v.data)S=Object.assign(S,v)}}catch(e){}
 const norm=d=>{d=Object.assign(clone(BLANK),d||{});d.skills=Array.isArray(d.skills)?d.skills:[];d.sections=Array.isArray(d.sections)?d.sections.map(s=>({title:s.title||'',icon:s.icon||'doc',entries:Array.isArray(s.entries)?s.entries.map(e=>Object.assign({title:'',subtitle:'',date:'',details:''},e)):[]})):[];for(const k of ['name','position','photo','photoSrc','dob','gender','phone','email','address','link','profile'])d[k]=String(d[k]??'');return d};
 S.data=norm(S.data);if(!Array.isArray(S.custom))S.custom=[];
-let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save in this browser (storage full or blocked).')}},300)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const snap=()=>clone({data:S.data,tpl:S.tpl,accent:S.accent,font:S.font,density:S.density});
+if(!S.docs.length){S.cur=uid();S.docs=[{id:S.cur,name:'',...snap(),updated:Date.now()}]}
+const curDoc=()=>S.docs.find(x=>x.id===S.cur);
+function syncCur(){const d=curDoc();if(d)Object.assign(d,snap(),{updated:Date.now()})}
+function loadDoc(id){syncCur();const d=S.docs.find(x=>x.id===id);if(!d)return;S.cur=id;S.data=norm(clone(d.data));S.tpl=d.tpl||'sidebar';S.accent=d.accent||'';S.font=d.font||'';S.density=d.density||1}
+const docName=d=>{if(d.name)return d.name;const p=plain(d.data&&d.data.position||'').trim(),n=plain(d.data&&d.data.name||'').trim();return [p,n].filter(Boolean).join(' - ')||'Untitled CV'};
+function newDoc(name,data,look){syncCur();const id=uid();S.docs.push({id,name:name||'',data:norm(data),tpl:look?.tpl||S.tpl,accent:look?.accent??S.accent,font:look?.font??S.font,density:look?.density||S.density,updated:Date.now()});loadDoc(id);return id}
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{syncCur();localStorage.setItem(KEY,JSON.stringify({docs:S.docs,cur:S.cur,custom:S.custom}))}catch(e){toast('Could not save in this browser (storage full or blocked).')}},300)};
 
 const tplById=id=>TEMPLATES.find(t=>t.id===id)||TEMPLATES[0];
 const look=()=>{const t=tplById(S.tpl);const a=S.accent||t.accent;return{t,a,font:S.font||t.font}};
@@ -414,6 +425,7 @@ function renderEditor(){
  const d=S.data;const {t,a}=look();
  const blk=(id,title,body)=>`<details class="blk" data-id="${id}"${openSet.has(id)?' open':''}><summary>${title}</summary><div class="bd">${body}</div></details>`;
  let h='';
+ h+=`<div class="mycv"><label class="f">My CVs (${S.docs.length})<select data-a="pickcv">${S.docs.map(x=>`<option value="${esc(x.id)}"${x.id===S.cur?' selected':''}>${esc(x.id===S.cur?docName({name:x.name,data:S.data}):docName(x))}</option>`).join('')}</select></label><div class="sw"><button class="chip own" data-a="newcv">+ New CV</button><button class="chip" data-a="dupcv">Duplicate</button><button class="chip" data-a="rencv">Rename</button><button class="chip" data-a="delcv">Delete</button></div><div class="hint">Every change is saved automatically. Make one CV per position you apply for.</div></div>`;
  h+=blk('me','Personal details',`<div class="phrow"><div class="phprev" style="${/^data:image\//.test(d.photo)?`background-image:url('${d.photo}')`:''}"></div><button class="ib" data-a="photo">${d.photo?'Change photo':'Add photo'}</button>${d.photo?'<button class="ib" data-a="adjphoto">Adjust</button><button class="ib del" data-a="nophoto">Remove</button>':''}</div>
  ${fld('name','Full name','text','e.g. Nguyen Van An')}${fld('position','Position you are applying for','text','e.g. Process Quality Engineer')}
  <div class="row">${fld('dob','Date of birth')}${fld('gender','Gender')}</div><div class="row">${fld('phone','Phone','tel')}${fld('email','Email','email')}</div>${fld('address','Address')}${fld('link','LinkedIn or website','text','linkedin.com/in/...')}`);
@@ -432,7 +444,7 @@ function renderEditor(){
  <label class="f">Font<select data-a="font">${FONTS.map(([v,n])=>`<option value="${esc(v)}"${S.font===v?' selected':''}>${n}</option>`).join('')}</select></label>
  <div class="f" style="font-size:12.5px;color:var(--mut)">Text size (use Compact to fit one page)</div><div class="seg">${[[0.92,'Compact'],[1,'Normal'],[1.07,'Large']].map(([v,n])=>`<button data-a="dens" data-v="${v}" class="${S.density===v?'on':''}">${n}</button>`).join('')}</div>
  <button class="add" data-a="savetpl">Save this look as my template</button>`);
- h+=blk('dt','Data',`<div class="hint">Your CV is saved automatically in this browser. Use a backup file or your private link to move it to another computer.</div><div class="sw"><button class="chip" data-a="json">Save data (.json)</button><button class="chip" data-a="load">Load data</button><button class="chip" data-a="link">Copy my private link</button><button class="chip" data-a="sample">Load sample CV</button><button class="chip" data-a="blank">Start blank</button></div>`);
+ h+=blk('dt','Data',`<div class="hint">Your CV is saved automatically in this browser. Use a backup file or your private link to move it to another computer.</div><div class="sw"><button class="chip" data-a="json">Save this CV (.json)</button><button class="chip" data-a="jsonall">Back up all CVs</button><button class="chip" data-a="load">Load data</button><button class="chip" data-a="link">Copy my private link</button><button class="chip" data-a="sample">Load sample CV</button><button class="chip" data-a="blank">Start blank</button></div>`);
  $('#editor').innerHTML=h;
 }
 let rT;
@@ -446,6 +458,7 @@ ed.addEventListener('toggle',e=>{const d=e.target.closest('details');if(!d)retur
 ed.addEventListener('input',e=>{
  const p=e.target.dataset.p;
  if(p){let v=e.target.value;if(e.target.type==='range')v=+v;setP(p,v);
+  if(p==='name'||p==='position'){const o=ed.querySelector('[data-a=pickcv] option:checked');if(o)o.textContent=docName({name:curDoc()?.name,data:S.data})}
   if(/^sections\.\d+\.title$/.test(p)){const sm=e.target.closest('details').querySelector('summary');sm.textContent=v||'Untitled section'}
   changed(false);return}
  const a=e.target.dataset.a;
@@ -454,6 +467,7 @@ ed.addEventListener('input',e=>{
 ed.addEventListener('change',e=>{
  const a=e.target.dataset.a;
  if(a==='font'){S.font=e.target.value;save();renderCV();renderTplBar()}
+ if(a==='pickcv'){loadDoc(e.target.value);changed(true);toast('Opened "'+docName(curDoc())+'".')}
  if(a==='accentpick')renderEditor();
 });
 function addSection(title,ic){const d=S.data;d.sections.push({title,icon:ic,entries:[{title:'',subtitle:'',date:'',details:''}]});const id='s'+(d.sections.length-1);openSet.add(id);changed(true);const el=ed.querySelector(`details[data-id="${id}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});el.querySelector('input[data-p$=".entries.0.title"]')?.focus({preventScroll:true})}toast(`Added "${title}". Fill it in below; it shows on the CV right away.`)}
@@ -478,6 +492,11 @@ ed.addEventListener('click',async e=>{
   case 'dens':S.density=+b.dataset.v;save();renderCV();renderTplBar();renderEditor();break;
   case 'savetpl':{const n=await ask('Save as my template',`<label class="f">Name<input id="tplName" value="${esc(tplById(S.tpl).name)} (mine)"></label>`,true);if(n!==false){S.custom.push({name:n||'My template',tpl:S.tpl,accent:S.accent||look().a,font:S.font,density:S.density});save();renderTplBar();toast('Saved. It now appears in the template bar.')}break}
   case 'json':exportJson();break;
+  case 'jsonall':exportAll();break;
+  case 'newcv':{const d=S.data;newDoc('',{name:d.name,position:'',photo:d.photo,photoSrc:d.photoSrc,dob:d.dob,gender:d.gender,phone:d.phone,email:d.email,address:d.address,link:d.link,profile:'',skills:[],sections:clone(BLANK.sections)});openSet.clear();openSet.add('me');changed(true);toast('New CV created. Your personal details were copied over.');ed.querySelector('[data-p=position]')?.focus();break}
+  case 'dupcv':{const n=docName({name:curDoc()?.name,data:S.data});newDoc(n+' (copy)',clone(S.data),snap());changed(true);toast('Copied. You are now editing the copy.');break}
+  case 'rencv':{const n=await ask('Rename this CV',`<label class="f">Name<input id="tplName" value="${esc(docName({name:curDoc()?.name,data:S.data}))}"></label><div class="hint">Leave empty to use "Position - Name".</div>`,true);if(n!==false){curDoc().name=n;changed(true)}break}
+  case 'delcv':{if(!await ask('Delete this CV?',`"${esc(docName({name:curDoc()?.name,data:S.data}))}" will be removed from this browser.`))break;const i=S.docs.findIndex(x=>x.id===S.cur);S.docs.splice(i,1);if(!S.docs.length){S.cur=uid();S.docs=[{id:S.cur,name:'',data:norm(clone(BLANK)),tpl:'sidebar',accent:'',font:'',density:1}]}const nx=S.docs[Math.max(0,i-1)];S.cur='';loadDoc(nx.id);changed(true);toast('CV deleted.');break}
   case 'load':$('#fJson').click();break;
   case 'link':try{await navigator.clipboard.writeText(await makeLink());toast('Private link copied. Anyone with this link sees your CV, so share it carefully.')}catch(e){toast('Could not copy the link in this browser.')}break;
   case 'sample':if(await ask('Load the sample CV?','This replaces what is in the editor now.')){S.data=norm(clone(SAMPLE));changed(true)}break;
@@ -531,16 +550,18 @@ async function saveFile(filename,blob){
   try{await dl.save({filename,data:blob});return true}catch(err){if(err&&err.code!=='declined')toast('Could not save the file ('+(err&&err.code||'error')+').');return false}}
  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true;
 }
+function exportAll(){syncCur();saveFile('All CVs - CV Studio.json',new Blob([JSON.stringify({app:'cv-studio',version:2,docs:S.docs,custom:S.custom},null,2)],{type:'application/json'})).then(ok=>ok&&toast('Backup of all CVs saved.'))}
 function exportJson(){saveFile(fileBase()+'.json',new Blob([JSON.stringify({app:'cv-studio',version:1,data:S.data,tpl:S.tpl,accent:S.accent,font:S.font,density:S.density,custom:S.custom},null,2)],{type:'application/json'})).then(ok=>ok&&toast('Data backup saved.'))}
 $('#bJson').onclick=exportJson;$('#bLoad').onclick=()=>$('#fJson').click();
-function applyBackup(v){if(!v||!v.data)throw 0;S.data=norm(v.data);
+function applyBackup(v){if(v&&Array.isArray(v.docs)){let last;for(const d of v.docs)if(d&&d.data)last=newDoc(String(d.name||'').slice(0,80),d.data,{tpl:TEMPLATES.some(x=>x.id===d.tpl)?d.tpl:'sidebar',accent:/^#[0-9a-f]{3,6}$/i.test(d.accent||'')?d.accent:'',font:FONTS.some(f=>f[0]===d.font)?d.font:'',density:[0.92,1,1.07].includes(d.density)?d.density:1});if(!last)throw 0;return}
+ if(!v||!v.data)throw 0;newDoc('',v.data);S.data=norm(v.data);
   if(v.tpl&&TEMPLATES.some(x=>x.id===v.tpl))S.tpl=v.tpl;S.accent=typeof v.accent==='string'&&/^#[0-9a-f]{3,6}$/i.test(v.accent)?v.accent:'';S.font=FONTS.some(f=>f[0]===v.font)?v.font:'';S.density=[0.92,1,1.07].includes(v.density)?v.density:1;
   if(Array.isArray(v.custom))for(const c of v.custom)if(c&&TEMPLATES.some(x=>x.id===c.tpl)&&!S.custom.some(o=>o.name===c.name))S.custom.push({name:String(c.name||'Imported').slice(0,60),tpl:c.tpl,accent:/^#[0-9a-f]{3,6}$/i.test(c.accent)?c.accent:'',font:FONTS.some(f=>f[0]===c.font)?c.font:'',density:[0.92,1,1.07].includes(c.density)?c.density:1});
 }
 $('#fJson').addEventListener('change',e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  f.text().then(t=>{applyBackup(JSON.parse(t));
-  changed(true);toast('CV data loaded.')}).catch(()=>toast('That file is not a CV Studio backup.'));
+  changed(true);toast('Loaded as a new CV in My CVs.')}).catch(()=>toast('That file is not a CV Studio backup.'));
 });
 
 
