@@ -104,6 +104,17 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .modal .acts button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--field)}
 .modal .acts .go{background:var(--act);color:#fff;border-color:var(--act)}
+.cropbox{background:var(--panel);border-radius:12px;padding:18px;width:min(360px,100%)}
+.cropbox h3{margin:0 0 10px;font-size:17px}
+.cropv{position:relative;width:280px;height:280px;max-width:100%;margin:0 auto 10px;overflow:hidden;border-radius:8px;background:#111;touch-action:none;cursor:grab;user-select:none}
+.cropv:active{cursor:grabbing}
+.cropv img{position:absolute;max-width:none;pointer-events:none;-webkit-user-drag:none}
+.cropv::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 400px rgba(0,0,0,.5);outline:2px solid rgba(255,255,255,.85);outline-offset:-2px;pointer-events:none}
+.cropz{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut)}
+.cropz input{flex:1;accent-color:var(--act)}
+.cropbox .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.cropbox .acts button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--field)}
+.cropbox .acts .go{background:var(--act);color:#fff;border-color:var(--act)}
 #offscreen{position:fixed;left:-20000px;top:0;width:794px}
 @media (max-width:900px){
  .app{grid-template-columns:minmax(0,1fr)}
@@ -260,6 +271,7 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
   </section>
 </main>
 <div class="modal" id="modal"><div><h3 id="mT"></h3><div id="mB"></div><div class="acts"><button id="mNo">Cancel</button><button class="go" id="mGo">OK</button></div></div></div>
+<div class="modal" id="crop"><div class="cropbox"><h3>Adjust photo</h3><div class="cropv" id="cropv"><img id="cropimg" alt=""></div><div class="cropz"><span>Zoom</span><input type="range" id="cropz" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></div><div class="hint">Drag the photo to move your face into the circle.</div><div class="acts"><button id="cNo">Cancel</button><button class="go" id="cGo">Use photo</button></div></div></div>
 <input type="file" id="fPhoto" accept="image/*" hidden>
 <input type="file" id="fJson" accept=".json,application/json" hidden>
 <div id="offscreen" aria-hidden="true"></div>
@@ -288,7 +300,7 @@ const SAMPLE={
    {title:'HLS Engineering Group',subtitle:'Mechanical Engineering Intern',date:'June - August 2019',details:'- Designed and simulated components of a welding robot for the car bodywork sector using CATIA software.\n- Collaborated effectively within a professional team environment to support project goals.\n- Developed professional communication skills through writing technical reports and correspondence with supervisors.'}]},
   {title:'Courses',icon:'doc',entries:[{title:'Viet Hieu English Center',subtitle:'',date:'June 2020 - May 2021',details:'- Developed comprehensive English speaking and listening skills, progressing from basic to advanced levels.'}]}
  ]};
-const BLANK={name:'',position:'',photo:'',dob:'',gender:'',phone:'',email:'',address:'',link:'',profile:'',skills:[],
+const BLANK={name:'',position:'',photo:'',photoSrc:'',dob:'',gender:'',phone:'',email:'',address:'',link:'',profile:'',skills:[],
  sections:[{title:'Education',icon:'cap',entries:[]},{title:'Work Experience',icon:'bag',entries:[]}]};
 const PRESETS=[['Work Experience','bag'],['Education','cap'],['Projects','folder'],['Certificates','award'],['Courses','doc'],['Activities','heart'],['Awards','star'],['Languages','globe'],['References','user']];
 
@@ -336,7 +348,7 @@ const catOf=p=>{p=' '+String(p||'').toLowerCase()+' ';if(!p.trim())return GENERA
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S={data:clone(SAMPLE),tpl:'sidebar',accent:'',font:'',density:1,custom:[]};
 try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);if(v&&v.data)S=Object.assign(S,v)}}catch(e){}
-const norm=d=>{d=Object.assign(clone(BLANK),d||{});d.skills=Array.isArray(d.skills)?d.skills:[];d.sections=Array.isArray(d.sections)?d.sections.map(s=>({title:s.title||'',icon:s.icon||'doc',entries:Array.isArray(s.entries)?s.entries.map(e=>Object.assign({title:'',subtitle:'',date:'',details:''},e)):[]})):[];for(const k of ['name','position','photo','dob','gender','phone','email','address','link','profile'])d[k]=String(d[k]??'');return d};
+const norm=d=>{d=Object.assign(clone(BLANK),d||{});d.skills=Array.isArray(d.skills)?d.skills:[];d.sections=Array.isArray(d.sections)?d.sections.map(s=>({title:s.title||'',icon:s.icon||'doc',entries:Array.isArray(s.entries)?s.entries.map(e=>Object.assign({title:'',subtitle:'',date:'',details:''},e)):[]})):[];for(const k of ['name','position','photo','photoSrc','dob','gender','phone','email','address','link','profile'])d[k]=String(d[k]??'');return d};
 S.data=norm(S.data);if(!Array.isArray(S.custom))S.custom=[];
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save in this browser (storage full or blocked).')}},300)};
 
@@ -402,7 +414,7 @@ function renderEditor(){
  const d=S.data;const {t,a}=look();
  const blk=(id,title,body)=>`<details class="blk" data-id="${id}"${openSet.has(id)?' open':''}><summary>${title}</summary><div class="bd">${body}</div></details>`;
  let h='';
- h+=blk('me','Personal details',`<div class="phrow"><div class="phprev" style="${/^data:image\//.test(d.photo)?`background-image:url('${d.photo}')`:''}"></div><button class="ib" data-a="photo">${d.photo?'Change photo':'Add photo'}</button>${d.photo?'<button class="ib del" data-a="nophoto">Remove</button>':''}</div>
+ h+=blk('me','Personal details',`<div class="phrow"><div class="phprev" style="${/^data:image\//.test(d.photo)?`background-image:url('${d.photo}')`:''}"></div><button class="ib" data-a="photo">${d.photo?'Change photo':'Add photo'}</button>${d.photo?'<button class="ib" data-a="adjphoto">Adjust</button><button class="ib del" data-a="nophoto">Remove</button>':''}</div>
  ${fld('name','Full name','text','e.g. Nguyen Van An')}${fld('position','Position you are applying for','text','e.g. Process Quality Engineer')}
  <div class="row">${fld('dob','Date of birth')}${fld('gender','Gender')}</div><div class="row">${fld('phone','Phone','tel')}${fld('email','Email','email')}</div>${fld('address','Address')}${fld('link','LinkedIn or website','text','linkedin.com/in/...')}`);
  h+=blk('pro','Profile',`${fld('profile','Short summary','area','2 to 4 lines about your experience and strengths')}<div class="hint">Each new line is shown as its own line. Start a line with "- " for a bullet look.</div>`);
@@ -451,7 +463,8 @@ ed.addEventListener('click',async e=>{
  const a=b.dataset.a,i=+b.dataset.i,j=+b.dataset.j,d=S.data;
  switch(a){
   case 'photo':$('#fPhoto').click();break;
-  case 'nophoto':d.photo='';changed(true);break;
+  case 'nophoto':d.photo='';d.photoSrc='';changed(true);break;
+  case 'adjphoto':openCrop(d.photoSrc||d.photo);break;
   case 'addskill':d.skills.push({name:'',level:70});openSet.add('sk');changed(true);ed.querySelector(`[data-p="skills.${d.skills.length-1}.name"]`)?.focus();break;
   case 'delskill':d.skills.splice(i,1);changed(true);break;
   case 'adden':d.sections[i].entries.push({title:'',subtitle:'',date:'',details:''});openSet.add('s'+i);changed(true);ed.querySelector(`[data-p="sections.${i}.entries.${d.sections[i].entries.length-1}.title"]`)?.focus();break;
@@ -476,11 +489,28 @@ ed.addEventListener('click',async e=>{
 $('#fPhoto').addEventListener('change',e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  const img=new Image();const url=URL.createObjectURL(f);
- img.onload=()=>{const s=Math.min(img.width,img.height),c=document.createElement('canvas');c.width=c.height=480;
-  c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,480,480);
-  S.data.photo=c.toDataURL('image/jpeg',.88);URL.revokeObjectURL(url);changed(true)};
+ img.onload=()=>{const m=1200/Math.max(img.width,img.height),k=Math.min(1,m),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);openCrop(c.toDataURL('image/jpeg',.9))};
  img.onerror=()=>toast('That file could not be read as an image.');img.src=url;
 });
+/* photo cropper: drag to move, slider or wheel to zoom */
+const CR={src:'',w:0,h:0,z:1,ox:0,oy:0};const cv=$('#cropv'),ci=$('#cropimg'),cz=$('#cropz');
+const VS=()=>cv.clientWidth;
+function crDraw(){const V=VS(),base=V/Math.min(CR.w,CR.h),W=CR.w*base*CR.z,H=CR.h*base*CR.z;
+ const mx=(W-V)/2,my=(H-V)/2;CR.ox=Math.max(-mx,Math.min(mx,CR.ox));CR.oy=Math.max(-my,Math.min(my,CR.oy));
+ ci.style.width=W+'px';ci.style.height=H+'px';ci.style.left=(V-W)/2+CR.ox+'px';ci.style.top=(V-H)/2+CR.oy+'px'}
+function openCrop(src){if(!/^data:image\//.test(src||''))return;const im=new Image();im.onload=()=>{CR.src=src;CR.w=im.width;CR.h=im.height;CR.z=1;CR.ox=0;CR.oy=0;cz.value=1;ci.src=src;$('#crop').classList.add('on');requestAnimationFrame(crDraw)};im.src=src}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,ox:CR.ox,oy:CR.oy};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;CR.ox=drag.ox+e.clientX-drag.x;CR.oy=drag.oy+e.clientY-drag.y;crDraw()});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+cz.addEventListener('input',()=>{const r=+cz.value/CR.z;CR.ox*=r;CR.oy*=r;CR.z=+cz.value;crDraw()});
+cv.addEventListener('wheel',e=>{e.preventDefault();const z=Math.max(1,Math.min(4,CR.z*(e.deltaY<0?1.08:1/1.08)));const r=z/CR.z;CR.ox*=r;CR.oy*=r;CR.z=z;cz.value=z;crDraw()},{passive:false});
+$('#cNo').onclick=()=>$('#crop').classList.remove('on');
+$('#cGo').onclick=()=>{const V=VS(),O=480,f=O/V,base=V/Math.min(CR.w,CR.h),W=CR.w*base*CR.z*f,H=CR.h*base*CR.z*f;
+ const c=document.createElement('canvas');c.width=c.height=O;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,O,O);
+ g.drawImage(ci,(O-W)/2+CR.ox*f,(O-H)/2+CR.oy*f,W,H);
+ S.data.photo=c.toDataURL('image/jpeg',.9);S.data.photoSrc=CR.src;$('#crop').classList.remove('on');changed(true)};
 
 /* ---------- modal / toast ---------- */
 function ask(title,body,input,extra){return new Promise(res=>{
@@ -516,7 +546,7 @@ $('#fJson').addEventListener('change',e=>{
 
 /* ---------- private link: CV data travels in the #hash, never in the site's files ---------- */
 const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode(...u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
-async function makeLink(){const json=JSON.stringify({app:'cv-studio',version:1,data:S.data,tpl:S.tpl,accent:S.accent,font:S.font,density:S.density});
+async function makeLink(){const json=JSON.stringify({app:'cv-studio',version:1,data:Object.assign({},S.data,{photoSrc:''}),tpl:S.tpl,accent:S.accent,font:S.font,density:S.density});
  const buf=await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
  return location.origin+location.pathname+'#cv='+b64u(new Uint8Array(buf))}
 async function fromHash(){const h=location.hash;if(!h.startsWith('#cv='))return;
