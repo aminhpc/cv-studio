@@ -203,8 +203,9 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 @media print{
  @page{size:A4;margin:0}
  body{overflow:visible;background:#fff}
- .top,.tabs,.editor,.tplbar,.sug,#toast,.modal,.pb{display:none!important}
- .app,.stage,.vp{display:block;height:auto;overflow:visible;padding:0}
+ html,body{height:auto!important;overflow:visible!important}
+ .top,.tabs,.editor,.tplbar,.sug,#toast,.modal,.pb,#home,#auth,#offscreen{display:none!important}
+ .app,.stage,.vp{display:block!important;height:auto!important;overflow:visible!important;padding:0!important}
  .pw{width:auto!important;height:auto!important}
  .pw>.cv{position:static;transform:none!important;box-shadow:none}
 }
@@ -223,28 +224,33 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .cv .bar i{flex:1;height:100%;display:block}
 
 /* Blue sidebar (modelled on the uploaded CV) */
-.t-sidebar{display:flex;font-family:"Roboto Condensed",Arial,sans-serif;font-weight:400}
-.t-sidebar .sb{width:30%;flex:none;background:linear-gradient(180deg,var(--ad) 0,var(--a) 22%);color:#fff;padding:2.6em 1.6em 2em}
-.t-sidebar .ph{width:13.6em;height:13.6em;border-radius:50%;border:.35em solid #fff;margin:0 auto 1.2em;font-size:1em}
-.t-sidebar .nm{font-size:1.75em;font-weight:700;text-align:center;line-height:1.15;text-transform:uppercase}
-.t-sidebar .po{text-align:center;font-style:italic;font-size:1.1em;margin:.2em 0 1.8em}
-.t-sidebar .ct{display:flex;gap:.7em;align-items:flex-start;margin:0 0 .9em;font-size:1.05em;overflow-wrap:anywhere}
-.t-sidebar .ct svg{margin-top:.15em}
-.t-sidebar .sh{font-size:1.45em;font-weight:700;text-transform:uppercase;margin:1.6em 0 .6em}
-.t-sidebar .sb .ln{font-size:1.05em}
+.t-sidebar{display:flex;font-family:"Roboto Condensed",Arial,sans-serif;font-weight:300;font-size:calc(14px*var(--d,1));line-height:1.3;color:#404040}
+.t-sidebar .sb{width:30%;flex:none;background:var(--a);color:#fff}
+.t-sidebar .sbh{background:var(--ah);padding:1.55em 12px 1.25em;text-align:center}
+.t-sidebar .sbb{padding:1.5em 12px 1.5em}
+.t-sidebar .ph{width:12.1em;height:12.1em;border-radius:50%;border:.28em solid #fff;margin:0 auto .9em}
+.t-sidebar .nm{font-size:1.57em;font-weight:700;line-height:1.15;text-transform:uppercase}
+.t-sidebar .po{font-style:italic;font-size:1em;margin:.3em 0 0}
+.t-sidebar .ct{display:flex;gap:.6em;align-items:flex-start;margin:0 0 .85em;overflow-wrap:anywhere}
+.t-sidebar .ct svg{margin-top:.12em;width:1.05em;height:1.05em}
+.t-sidebar .sh{font-size:1.43em;font-weight:700;text-transform:uppercase;margin:1.3em 0 .55em;line-height:1.2}
+.t-sidebar .ln{margin:0}
+.t-sidebar .sbb>.sh:first-child{margin-top:0}
 .t-sidebar .sk{margin:0 0 .9em}
-.t-sidebar .sk div{font-size:1.05em;margin-bottom:.3em}
+.t-sidebar .sk div{margin-bottom:.3em}
 .t-sidebar .bar{height:.55em}
 .t-sidebar .bar i{background:#fff}
-.t-sidebar .bar i.on{background:var(--ad)}
-.t-sidebar .mn{flex:1;padding:2.4em 2.2em 2em 2.1em}
-.t-sidebar .sec{margin:0 0 1.2em}
-.t-sidebar .st{display:flex;align-items:center;gap:.8em;margin:0 0 1.1em}
-.t-sidebar .st span{width:3.1em;height:3.1em;border-radius:50%;background:var(--ad);display:flex;align-items:center;justify-content:center}
-.t-sidebar .st h2{margin:0;font-size:1.6em;font-weight:700;text-transform:uppercase;color:#253041}
-.t-sidebar .et,.t-sidebar .ed{text-transform:uppercase;color:#2a2f38;font-size:1.02em}
-.t-sidebar .es{margin:.1em 0 .6em;color:#2f343b;font-style:italic}
-.t-sidebar .ex{color:#2f343b}
+.t-sidebar .bar i.on{background:var(--ah)}
+.t-sidebar .mn{flex:1;padding:1.75em 1.45em 1.5em 1.35em}
+.t-sidebar .sec{margin:0 0 1em}
+.t-sidebar .st{display:flex;align-items:center;gap:.75em;margin:0 0 1em}
+.t-sidebar .st span{width:2.85em;height:2.85em;border-radius:50%;background:var(--ah);display:flex;align-items:center;justify-content:center}
+.t-sidebar .st span svg{width:1.4em;height:1.4em}
+.t-sidebar .st h2{margin:0;font-size:1.43em;font-weight:700;text-transform:uppercase;color:#253041;line-height:1.2}
+.t-sidebar .en{margin:0 0 1em}
+.t-sidebar .et,.t-sidebar .ed{text-transform:uppercase;color:#2b2b2b;font-weight:700}
+.t-sidebar .es{margin:0 0 .45em;color:#404040}
+.t-sidebar .ex{color:#404040}
 
 /* Classic */
 .t-classic{font-family:"Source Serif 4",Georgia,serif;padding:3.6em 4.4em;color:#22252b}
@@ -424,7 +430,7 @@ const bars=d=>d.skills.filter(s=>s.name).map(s=>`<div class="sk"><div>${esc(s.na
 
 /* ---------- template registry: add a new layout by adding one entry ---------- */
 const TEMPLATES=[
- {id:'sidebar',name:'Blue Sidebar',accent:'#3280bc',font:'',render:(d)=>`<div class="sb">${photo(d)}<div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div>${contacts(d).map(c=>`<div class="ct">${icon(c.i,'#fff',13)}<span>${esc(c.v)}</span></div>`).join('')}${d.profile.trim()?`<div class="sh">Profile</div>${lines(d.profile)}`:''}${d.skills.some(s=>s.name)?`<div class="sh">Skills</div>${bars(d)}`:''}</div><div class="mn">${secs(d).map(s=>`<div class="sec"><div class="st"><span>${icon(s.icon,'#fff',17)}</span><h2>${esc(s.title)}</h2></div>${s.entries.map(entry).join('')}</div>`).join('')}</div>`},
+ {id:'sidebar',name:'Blue Sidebar',accent:'#3280bc',font:'',render:(d)=>`<div class="sb"><div class="sbh">${photo(d)}<div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div></div><div class="sbb">${contacts(d).map(c=>`<div class="ct">${icon(c.i,'#fff',13)}<span>${esc(c.v)}</span></div>`).join('')}${d.profile.trim()?`<div class="sh">Profile</div>${lines(d.profile)}`:''}${d.skills.some(s=>s.name)?`<div class="sh">Skills</div>${bars(d)}`:''}</div></div><div class="mn">${secs(d).map(s=>`<div class="sec"><div class="st"><span>${icon(s.icon,'#fff',17)}</span><h2>${esc(s.title)}</h2></div>${s.entries.map(entry).join('')}</div>`).join('')}</div>`},
  {id:'classic',name:'Classic',accent:'#1f3a5f',font:'',render:(d)=>`<div class="hd">${photo(d)}<div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div><div class="cts">${contacts(d).map(c=>`<span>${esc(c.v)}</span>`).join('')}</div></div>${d.profile.trim()?`<h2>Summary</h2>${lines(d.profile)}`:''}${secs(d).map(s=>`<h2>${esc(s.title)}</h2>${s.entries.map(entry).join('')}`).join('')}${d.skills.some(s=>s.name)?`<h2>Skills</h2><div class="sks">${d.skills.filter(s=>s.name).map(s=>`<div>${esc(s.name)}</div>`).join('')}</div>`:''}`},
  {id:'header',name:'Modern Header',accent:'#0f766e',font:'',render:(d)=>`<div class="hd">${photo(d)}<div><div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div><div class="cts">${contacts(d).map(c=>`<span class="ct">${icon(c.i,'#fff',12)}${esc(c.v)}</span>`).join('')}</div></div></div><div class="bdy"><div class="mn">${secs(d).map(s=>`<div class="sec"><h2>${esc(s.title)}</h2>${s.entries.map(entry).join('')}</div>`).join('')}</div><div class="sd">${d.profile.trim()?`<div class="sec"><h2>Profile</h2>${lines(d.profile)}</div>`:''}${d.skills.some(s=>s.name)?`<div class="sec"><h2>Skills</h2>${bars(d)}</div>`:''}</div></div>`},
  {id:'timeline',name:'Timeline',accent:'#c2410c',font:'',render:(d)=>`<div class="hd">${photo(d)}<div><div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div></div><div class="cts">${contacts(d).map(c=>`<div>${esc(c.v)}</div>`).join('')}</div></div>${d.profile.trim()?`<div class="sec"><h2><span></span>Profile</h2><div class="full">${lines(d.profile)}</div></div>`:''}${secs(d).map(s=>`<div class="sec"><h2><span></span>${esc(s.title)}</h2>${s.entries.map(e=>`<div class="row2"><div class="dt">${esc(e.date)}</div><div class="bx"><div class="et">${esc(e.title)}</div>${e.subtitle?`<div class="es">${esc(e.subtitle)}</div>`:''}${lines(e.details)}</div></div>`).join('')}</div>`).join('')}${d.skills.some(s=>s.name)?`<div class="sec"><h2><span></span>Skills</h2><div class="full chips">${d.skills.filter(s=>s.name).map(s=>`<span>${esc(s.name)}</span>`).join('')}</div></div>`:''}`},
@@ -474,7 +480,7 @@ let saveT;const save=()=>{clearTimeout(H.t);H.t=setTimeout(histCommit,500);clear
 
 const tplById=id=>TEMPLATES.find(t=>t.id===id)||TEMPLATES[0];
 const look=()=>{const t=tplById(S.tpl);const a=S.accent||t.accent;return{t,a,font:S.font||t.font}};
-const cvAttrs=(t,a,font,dens)=>({cls:'cv t-'+t.id,style:`--a:${a};--ad:${mix(a,'#000',.32)};--al:${mix(a,'#fff',.9)};--d:${dens}${font?`;font-family:${font}`:''}`});
+const cvAttrs=(t,a,font,dens)=>({cls:'cv t-'+t.id,style:`--a:${a};--ad:${mix(a,'#000',.32)};--ah:${mix(a,'#000',.2)};--al:${mix(a,'#fff',.9)};--d:${dens}${font?`;font-family:${font}`:''}`});
 
 /* ---------- filename: "Position - Name", no accents ---------- */
 const plain=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');
@@ -555,7 +561,7 @@ function renderEditor(){
  <label class="f">Font<select data-a="font">${FONTS.map(([v,n])=>`<option value="${esc(v)}"${S.font===v?' selected':''}>${n}</option>`).join('')}</select></label>
  <div class="f" style="font-size:12.5px;color:var(--mut)">Text size (use Compact to fit one page)</div><div class="seg">${[[0.92,'Compact'],[1,'Normal'],[1.07,'Large']].map(([v,n])=>`<button data-a="dens" data-v="${v}" class="${S.density===v?'on':''}">${n}</button>`).join('')}</div>
  <button class="add" data-a="savetpl">Save this look as my template</button>`);
- h+=blk('dt','Data',`<div class="hint">Your CVs are saved automatically. When you are signed in they are also saved to your account. You can still keep a backup file.</div><div class="sw">${inClaude?'':'<button class="chip" data-a="print">Print / PDF with real text</button>'}<button class="chip" data-a="json">Save this CV (.json)</button><button class="chip" data-a="jsonall">Back up all CVs</button><button class="chip" data-a="load">Load data</button><button class="chip" data-a="link">Copy my private link</button><button class="chip" data-a="sample">Load sample CV</button><button class="chip" data-a="blank">Start blank</button></div>`);
+ h+=blk('dt','Data',`<div class="hint">Your CVs are saved automatically. When you are signed in they are also saved to your account. You can still keep a backup file.</div><div class="sw"><button class="chip" data-a="imgpdf">Quick PDF download (image)</button><button class="chip" data-a="json">Save this CV (.json)</button><button class="chip" data-a="jsonall">Back up all CVs</button><button class="chip" data-a="load">Load data</button><button class="chip" data-a="link">Copy my private link</button><button class="chip" data-a="sample">Load sample CV</button><button class="chip" data-a="blank">Start blank</button></div>`);
  $('#editor').innerHTML=h;
  renderTplBar();renderSug();
 }
@@ -608,6 +614,7 @@ ed.addEventListener('click',async e=>{
   case 'jsonall':exportAll();break;
   case 'home':showHome(true);break;
   case 'print':doPrint();break;
+  case 'imgpdf':makePdf();break;
   case 'newcv':openPicker();break;
   case 'newcv_old':{const d=S.data;newDoc('',{name:d.name,position:'',photo:d.photo,photoSrc:d.photoSrc,dob:d.dob,gender:d.gender,phone:d.phone,email:d.email,address:d.address,link:d.link,profile:'',skills:[],sections:clone(BLANK.sections)});openSet.clear();openSet.add('me');changed(true);toast('New CV created. Your personal details were copied over.');ed.querySelector('[data-p=position]')?.focus();break}
   case 'dupcv':{newDoc('',clone(S.data),snap());changed(true);toast('Copied. You are now editing the copy.');break}
@@ -743,10 +750,16 @@ async function makePdf(){
  }catch(err){console.error(err);toast('Something went wrong while building the PDF.')}
  finally{btn.disabled=false;btn.textContent='Download PDF'}
 }
-$('#bPdf').onclick=makePdf;
+async function downloadPdf(){if(inClaude)return makePdf();toast('Choose "Save as PDF" as the printer, then press Save. The file name is filled in for you.');await new Promise(r=>setTimeout(r,350));doPrint()}
+$('#bPdf').onclick=downloadPdf;
 
 /* print: real vector text; the browser names the file after the page title */
-function doPrint(){if(inClaude)return;{const old=document.title;document.title=fileBase();const pb=[...cvEl.querySelectorAll('.pb')];pb.forEach(x=>x.remove());const tr=cvEl.style.transform;cvEl.style.transform='none';window.print();cvEl.style.transform=tr;document.title=old;renderCV()}}
+function doPrint(){if(inClaude)return false;const old=document.title;document.title=fileBase();
+ const wasHome=typeof home!=='undefined'&&!home.hidden;if(wasHome)home.hidden=true;
+ renderCV();cvEl.querySelectorAll('.pb').forEach(x=>x.remove());const pages=Math.max(1,Math.round(parseFloat(cvEl.style.minHeight)/PAGE_H));
+ const tr=cvEl.style.transform;cvEl.style.transform='none';cvEl.style.minHeight=(pages*1122)+'px';
+ const done=()=>{window.removeEventListener('afterprint',done);cvEl.style.transform=tr;document.title=old;if(wasHome)home.hidden=false;renderCV()};
+ window.addEventListener('afterprint',done);window.print();setTimeout(()=>{if(document.title!==old)done()},1500);return true}
 
 
 /* ---------- My CVs overview ---------- */
@@ -766,7 +779,7 @@ $('#bHome').onclick=()=>showHome(home.hidden);
 $('#hNew').onclick=()=>home.querySelector('[data-h=new]').click();
 home.addEventListener('click',async e=>{const b=e.target.closest('[data-h]');if(!b)return;const id=b.dataset.id,h=b.dataset.h;
  if(h==='open'){loadDoc(id);save();showHome(false)}
- else if(h==='pdf'){loadDoc(id);save();showHome(false);await makePdf()}
+ else if(h==='pdf'){loadDoc(id);save();showHome(false);await downloadPdf()}
  else if(h==='dup'){loadDoc(id);newDoc('',clone(S.data),snap());save();renderHome();toast('Copy created.')}
  else if(h==='new'){openPicker()}
  else if(h==='new_old'){const d=S.data;newDoc('',{name:d.name,position:'',photo:d.photo,photoSrc:d.photoSrc,dob:d.dob,gender:d.gender,phone:d.phone,email:d.email,address:d.address,link:d.link,profile:'',skills:[],sections:clone(BLANK.sections)});save();showHome(false);ed.querySelector('[data-p=position]')?.focus()}
