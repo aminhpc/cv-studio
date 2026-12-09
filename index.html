@@ -546,7 +546,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#sug'))return;const 
 /* ---------- editor ---------- */
 const getP=p=>p.split('.').reduce((o,k)=>o?.[k],S.data);
 const setP=(p,v)=>{const ks=p.split('.');const last=ks.pop();const o=ks.reduce((o,k)=>o[k],S.data);o[last]=v};
-const fld=(p,label,type='text',ph='')=>`<label class="f">${type==='area'?`<span class="fh">${label}<button type="button" class="bul" data-bul title="Add or remove a bullet on the selected lines">&bull; Bullet</button></span>`:label}${type==='area'?`<textarea data-p="${p}" placeholder="${esc(ph)}">${esc(getP(p))}</textarea>`:`<input type="${type}" data-p="${p}" value="${esc(getP(p))}" placeholder="${esc(ph)}">`}</label>`;
+const fld=(p,label,type='text',ph='')=>`<label class="f">${type==='area'?`<span class="fh">${label}<button type="button" class="bul" data-bul title="Add or remove a round bullet (Ctrl + . on Windows, Cmd + . on Mac, or type * and a space at the start of a line)">&bull; Bullet</button></span>`:label}${type==='area'?`<textarea data-p="${p}" placeholder="${esc(ph)}">${esc(getP(p))}</textarea>`:`<input type="${type}" data-p="${p}" value="${esc(getP(p))}" placeholder="${esc(ph)}">`}</label>`;
 const openSet=new Set(['me']);
 function renderEditor(){
  const d=S.data;const {t,a}=look();
@@ -556,7 +556,7 @@ function renderEditor(){
  h+=blk('me','Personal details',`<div class="phrow"><div class="phprev" style="${/^data:image\//.test(d.photo)?`background-image:url('${d.photo}')`:''}"></div><button class="ib" data-a="photo">${d.photo?'Change photo':'Add photo'}</button>${d.photo?'<button class="ib" data-a="adjphoto">Adjust</button><button class="ib del" data-a="nophoto">Remove</button>':''}</div>
  ${fld('name','Full name','text','e.g. Nguyen Van An')}${fld('position','Position you are applying for','text','e.g. Process Quality Engineer')}
  <div class="row">${fld('dob','Date of birth')}${fld('gender','Gender')}</div><div class="row">${fld('phone','Phone','tel')}${fld('email','Email','email')}</div>${fld('address','Address')}${fld('link','LinkedIn or website','text','linkedin.com/in/...')}`);
- h+=blk('pro','Profile',`${fld('profile','Short summary','area','2 to 4 lines about your experience and strengths')}<div class="hint">Each new line is shown as its own line. Start a line with "- " for a main point. Press "&bull; Bullet" for a sub-point: lines with a round dot right under a "- " line are indented beneath it.</div>`);
+ h+=blk('pro','Profile',`${fld('profile','Short summary','area','2 to 4 lines about your experience and strengths')}<div class="hint">Each new line is shown as its own line. Start a line with "- " for a main point. For a sub-point with a round dot, press "&bull; Bullet", or Ctrl + . (Cmd + . on Mac), or type "* " at the start of a line. Press Enter to start the next bullet, Enter twice to stop. Dot lines right under a "- " line are indented beneath it.</div>`);
  h+=blk('sk','Skills',`${d.skills.map((s,i)=>`<div class="skr"><input type="text" data-p="skills.${i}.name" value="${esc(s.name)}" aria-label="Skill"><div class="lv" role="group" aria-label="Level">${[1,2,3,4,5].map(n=>`<button data-a="lvl" data-i="${i}" data-v="${n}" class="${n<=lvl(s.level)?'on':''}" title="${n} - ${LV[n-1]}" aria-label="Level ${n}: ${LV[n-1]}"></button>`).join('')}<span>${LV[lvl(s.level)-1]}</span></div><button class="ib del" data-a="delskill" data-i="${i}" aria-label="Remove skill">&#x2715;</button></div>`).join('')}<button class="add" data-a="addskill">+ Add skill</button><div class="hint">Click the boxes to set a level from 1 (Beginner) to 5 (Expert).</div><div class="sugin" id="sug"></div>`);
  d.sections.forEach((s,si)=>{
   h+=blk('s'+si,esc(s.title||'Untitled section'),`<div class="ctl"><button class="ib" data-a="secup" data-i="${si}" aria-label="Move section up">&#8593;</button><button class="ib" data-a="secdown" data-i="${si}" aria-label="Move section down">&#8595;</button><button class="ib del" data-a="delsec" data-i="${si}">Delete section</button></div>
@@ -584,13 +584,21 @@ function changed(structural){
 const ed=$('#editor');
 ed.addEventListener('toggle',e=>{const d=e.target.closest('details');if(!d)return;d.open?openSet.add(d.dataset.id):openSet.delete(d.dataset.id)},true);
 ed.addEventListener('mousedown',e=>{if(e.target.closest('[data-bul]'))e.preventDefault()});
-ed.addEventListener('click',e=>{const b=e.target.closest('[data-bul]');if(!b)return;e.preventDefault();const ta=b.closest('label').querySelector('textarea');if(!ta)return;
+ed.addEventListener('click',e=>{const b=e.target.closest('[data-bul]');if(!b)return;e.preventDefault();const ta=b.closest('label').querySelector('textarea');if(ta)togBul(ta)});
+// keyboard: Ctrl+. / Cmd+. toggles a bullet; Enter on a bullet line starts the next bullet; "* " at line start becomes "• "
+ed.addEventListener('keydown',e=>{const ta=e.target;if(ta.tagName!=='TEXTAREA')return;
+ if((e.ctrlKey||e.metaKey)&&e.key==='.'){e.preventDefault();togBul(ta);return}
+ if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.isComposing&&ta.selectionStart===ta.selectionEnd){const v=ta.value,c=ta.selectionStart,a=v.lastIndexOf('\n',c-1)+1,ln=v.slice(a,c);
+  if(/^\s*\u2022\s*$/.test(ln)&&v.slice(c).split('\n')[0].trim()===''){e.preventDefault();ta.setRangeText('',a,c,'end');ta.dispatchEvent(new Event('input',{bubbles:true}));return}
+  if(/^\s*\u2022\s*\S/.test(ln)){e.preventDefault();ta.setRangeText('\n\u2022 ',c,c,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}}});
+function togBul(ta){
  const v=ta.value,ss=ta.selectionStart,se=ta.selectionEnd;const a=v.lastIndexOf('\n',ss-1)+1;let z=v.indexOf('\n',Math.max(se-(se>ss&&v[se-1]==='\n'?1:0),ss));if(z<0)z=v.length;
  const ls=v.slice(a,z).split('\n');const all=ls.filter(l=>l.trim()&&!DASH.test(l.trim())).every(l=>BUL.test(l.trim()));
  const out=ls.map(l=>all?l.replace(/^(\s*)(?:[*+]\s+|[\u2022\u25CF\u25AA\u00B7]\s*)/,'$1'):(BUL.test(l.trim())||DASH.test(l.trim())||(!l.trim()&&ls.length>1)?l:'\u2022 '+l.trimStart())).join('\n');
  ta.focus();ta.setRangeText(out,a,z,'end');if(!all&&ls.length===1&&!ls[0].trim())ta.selectionStart=ta.selectionEnd=a+out.length;
- ta.dispatchEvent(new Event('input',{bubbles:true}))});
+ ta.dispatchEvent(new Event('input',{bubbles:true}))}
 ed.addEventListener('input',e=>{
+ if(e.target.tagName==='TEXTAREA'){const ta=e.target,c=ta.selectionStart;if(c===ta.selectionEnd&&c>=2&&ta.value.slice(c-2,c)==='* '){const a=ta.value.lastIndexOf('\n',c-1)+1;if(/^\s*$/.test(ta.value.slice(a,c-2)))ta.setRangeText('\u2022 ',c-2,c,'end')}}
  const p=e.target.dataset.p;
  if(p){let v=e.target.value;if(e.target.type==='range')v=+v;setP(p,v);
   if(p==='name'||p==='position'){const o=ed.querySelector('.cvhead b');if(o)o.textContent=docName({name:curDoc()?.name,data:S.data})}
