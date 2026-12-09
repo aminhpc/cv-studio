@@ -215,6 +215,9 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .cv *{box-sizing:border-box}
 .cv .ln{margin:0 0 .15em;white-space:pre-wrap;overflow-wrap:break-word}
 .cv .ln.bl{position:relative;padding-left:1.05em}
+/* level 1: '- ' dash with hanging indent; level 2: round dot, indented under a dash line */
+.cv .ln.dl{padding-left:.8em;text-indent:-.8em}.cv .ln.dl .dm{display:inline-block;width:.8em;text-indent:0}
+.cv .ln.bl.l2{padding-left:1.85em}.cv .ln.bl.l2::before{left:1.1em}
 .cv .ln.bl::before{content:'';position:absolute;left:.3em;top:.62em;width:.3em;height:.3em;border-radius:50%;background:var(--bc,currentColor);transform:translateY(-50%)}
 .fh{display:flex;align-items:center;gap:8px}.fh .bul{margin-left:auto;font-size:12.5px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;line-height:1.6}.fh .bul:hover{border-color:currentColor}
 .cv .ph{background:#dfe3ea center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
@@ -421,8 +424,11 @@ const hex2=h=>{h=(h||'#3280bc').replace('#','');if(h.length===3)h=h.replace(/./g
 const mix=(a,b,t)=>{const x=hex2(a),y=hex2(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 
 /* ---------- shared render bits ---------- */
-const BUL=/^(?:[-*+\u2013]\s+|[\u2022\u25CF\u25AA\u00B7]\s*)/;
-const lines=t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>s.startsWith('\\-')?`<div class="ln">${esc(s.slice(1))}</div>`:BUL.test(s)?`<div class="ln bl">${esc(s.replace(BUL,''))}</div>`:`<div class="ln">${esc(s)}</div>`).join('');
+const BUL=/^(?:[*+]\s+|[\u2022\u25CF\u25AA\u00B7]\s*)/,DASH=/^[-\u2013]\s+/;
+const lines=t=>{let dash=false;return String(t||'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{
+ if(DASH.test(s)){dash=true;return `<div class="ln dl"><span class="dm">-&nbsp;</span>${esc(s.replace(DASH,''))}</div>`}
+ if(BUL.test(s))return `<div class="ln bl${dash?' l2':''}">${esc(s.replace(BUL,''))}</div>`;
+ dash=false;return `<div class="ln">${esc(s)}</div>`}).join('')};
 const initials=n=>esc(String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(-2).join('').toUpperCase());
 const photo=d=>/^data:image\//.test(d.photo||'')?`<div class="ph" style="background-image:url('${d.photo.replace(/'/g,'%27')}')"></div>`:'';
 const contacts=d=>[['dob','cal'],['gender','user'],['phone','phone'],['email','mail'],['address','pin'],['link','link']].filter(([k])=>String(d[k]||'').trim()).map(([k,i])=>({v:d[k],i}));
@@ -550,13 +556,13 @@ function renderEditor(){
  h+=blk('me','Personal details',`<div class="phrow"><div class="phprev" style="${/^data:image\//.test(d.photo)?`background-image:url('${d.photo}')`:''}"></div><button class="ib" data-a="photo">${d.photo?'Change photo':'Add photo'}</button>${d.photo?'<button class="ib" data-a="adjphoto">Adjust</button><button class="ib del" data-a="nophoto">Remove</button>':''}</div>
  ${fld('name','Full name','text','e.g. Nguyen Van An')}${fld('position','Position you are applying for','text','e.g. Process Quality Engineer')}
  <div class="row">${fld('dob','Date of birth')}${fld('gender','Gender')}</div><div class="row">${fld('phone','Phone','tel')}${fld('email','Email','email')}</div>${fld('address','Address')}${fld('link','LinkedIn or website','text','linkedin.com/in/...')}`);
- h+=blk('pro','Profile',`${fld('profile','Short summary','area','2 to 4 lines about your experience and strengths')}<div class="hint">Each new line is shown as its own line. Press "&bull; Bullet" (or start a line with "- ") to make it a round bullet point. Dashes inside a line (like 2016 - 2020) stay as they are; type "\\- " at the start of a line for a plain dash.</div>`);
+ h+=blk('pro','Profile',`${fld('profile','Short summary','area','2 to 4 lines about your experience and strengths')}<div class="hint">Each new line is shown as its own line. Start a line with "- " for a main point. Press "&bull; Bullet" for a sub-point: lines with a round dot right under a "- " line are indented beneath it.</div>`);
  h+=blk('sk','Skills',`${d.skills.map((s,i)=>`<div class="skr"><input type="text" data-p="skills.${i}.name" value="${esc(s.name)}" aria-label="Skill"><div class="lv" role="group" aria-label="Level">${[1,2,3,4,5].map(n=>`<button data-a="lvl" data-i="${i}" data-v="${n}" class="${n<=lvl(s.level)?'on':''}" title="${n} - ${LV[n-1]}" aria-label="Level ${n}: ${LV[n-1]}"></button>`).join('')}<span>${LV[lvl(s.level)-1]}</span></div><button class="ib del" data-a="delskill" data-i="${i}" aria-label="Remove skill">&#x2715;</button></div>`).join('')}<button class="add" data-a="addskill">+ Add skill</button><div class="hint">Click the boxes to set a level from 1 (Beginner) to 5 (Expert).</div><div class="sugin" id="sug"></div>`);
  d.sections.forEach((s,si)=>{
   h+=blk('s'+si,esc(s.title||'Untitled section'),`<div class="ctl"><button class="ib" data-a="secup" data-i="${si}" aria-label="Move section up">&#8593;</button><button class="ib" data-a="secdown" data-i="${si}" aria-label="Move section down">&#8595;</button><button class="ib del" data-a="delsec" data-i="${si}">Delete section</button></div>
   <div class="row">${fld(`sections.${si}.title`,'Section title')}<label class="f">Icon<select data-p="sections.${si}.icon">${Object.keys(IC).filter(k=>!['cal','phone','mail','pin','link'].includes(k)).map(k=>`<option value="${k}"${s.icon===k?' selected':''}>${k}</option>`).join('')}</select></label></div>
   ${s.entries.map((e,ei)=>`<div class="card"><div class="ctl"><button class="ib" data-a="enup" data-i="${si}" data-j="${ei}" aria-label="Move up">&#8593;</button><button class="ib" data-a="endown" data-i="${si}" data-j="${ei}" aria-label="Move down">&#8595;</button><button class="ib del" data-a="delen" data-i="${si}" data-j="${ei}" aria-label="Delete entry">&#x2715;</button></div>
-   ${fld(`sections.${si}.entries.${ei}.title`,'Company / school / name')}<div class="row">${fld(`sections.${si}.entries.${ei}.subtitle`,'Role / major')}${fld(`sections.${si}.entries.${ei}.date`,'Dates','text','June 2021 - June 2023')}</div>${fld(`sections.${si}.entries.${ei}.details`,'Details','area','• What you did and the result')}</div>`).join('')}
+   ${fld(`sections.${si}.entries.${ei}.title`,'Company / school / name')}<div class="row">${fld(`sections.${si}.entries.${ei}.subtitle`,'Role / major')}${fld(`sections.${si}.entries.${ei}.date`,'Dates','text','June 2021 - June 2023')}</div>${fld(`sections.${si}.entries.${ei}.details`,'Details','area','- What you did and the result')}</div>`).join('')}
   <button class="add" data-a="adden" data-i="${si}">+ Add entry</button>`);
  });
  h+=`<div class="addsec"><div class="addh">+ Add a section</div><div class="hint">Pick a ready-made section, or make your own with any name.</div><div class="sw">${PRESETS.filter(([n])=>!d.sections.some(s=>s.title.toLowerCase()===n.toLowerCase())).map(([n,i])=>`<button class="chip" data-a="addsec" data-n="${esc(n)}" data-ic="${i}">+ ${esc(n)}</button>`).join('')}<button class="chip own" data-a="addcustom">+ My own section...</button></div></div>`;
@@ -580,8 +586,8 @@ ed.addEventListener('toggle',e=>{const d=e.target.closest('details');if(!d)retur
 ed.addEventListener('mousedown',e=>{if(e.target.closest('[data-bul]'))e.preventDefault()});
 ed.addEventListener('click',e=>{const b=e.target.closest('[data-bul]');if(!b)return;e.preventDefault();const ta=b.closest('label').querySelector('textarea');if(!ta)return;
  const v=ta.value,ss=ta.selectionStart,se=ta.selectionEnd;const a=v.lastIndexOf('\n',ss-1)+1;let z=v.indexOf('\n',Math.max(se-(se>ss&&v[se-1]==='\n'?1:0),ss));if(z<0)z=v.length;
- const ls=v.slice(a,z).split('\n');const all=ls.filter(l=>l.trim()).every(l=>BUL.test(l.trim()));
- const out=ls.map(l=>all?l.replace(/^(\s*)(?:[-*+\u2013]\s+|[\u2022\u25CF\u25AA\u00B7]\s*)/,'$1'):(BUL.test(l.trim())||(!l.trim()&&ls.length>1)?l:'\u2022 '+l.trimStart())).join('\n');
+ const ls=v.slice(a,z).split('\n');const all=ls.filter(l=>l.trim()&&!DASH.test(l.trim())).every(l=>BUL.test(l.trim()));
+ const out=ls.map(l=>all?l.replace(/^(\s*)(?:[*+]\s+|[\u2022\u25CF\u25AA\u00B7]\s*)/,'$1'):(BUL.test(l.trim())||DASH.test(l.trim())||(!l.trim()&&ls.length>1)?l:'\u2022 '+l.trimStart())).join('\n');
  ta.focus();ta.setRangeText(out,a,z,'end');if(!all&&ls.length===1&&!ls[0].trim())ta.selectionStart=ta.selectionEnd=a+out.length;
  ta.dispatchEvent(new Event('input',{bubbles:true}))});
 ed.addEventListener('input',e=>{
