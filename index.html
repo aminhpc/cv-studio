@@ -66,7 +66,9 @@ label.f textarea{min-height:92px;resize:vertical;line-height:1.45}
 .addsec{border:2px dashed var(--act);border-radius:10px;padding:12px 14px;margin:0 0 10px}
 .addh{font-weight:700;color:var(--act);margin-bottom:2px}
 .chip.own{background:var(--act);color:#fff;border-color:var(--act)}
-.skr{display:grid;grid-template-columns:minmax(0,1fr) 170px 34px;gap:6px;align-items:center;margin-bottom:6px}
+.skr{display:grid;grid-template-columns:18px minmax(0,1fr) 30px 30px 34px;gap:6px;align-items:center;margin-bottom:6px}
+.skr .lv{grid-column:2/-1;grid-row:2}.skr{padding-bottom:6px;border-bottom:1px dashed var(--line)}
+.skr .grip{cursor:grab;color:var(--mut);font-size:13px;letter-spacing:-3px;text-align:center;user-select:none;touch-action:none}.skr .mvb{min-width:30px;padding:0}.skr .mvb:disabled{opacity:.35}.skr.drag{opacity:.45}.skr.over{box-shadow:0 -2px 0 var(--acc,#3280bc)}
 .skr input[type=text]{padding:8px 9px;border:1px solid var(--line);border-radius:7px;background:var(--field);font-size:15px;width:100%}
 .lv{display:flex;gap:3px;align-items:center}
 .lv button{width:17px;height:26px;border-radius:4px;border:1px solid var(--line);background:var(--panel);padding:0}
@@ -565,7 +567,7 @@ function renderEditor(){
  ${fld('name','Full name','text','e.g. Nguyen Van An')}${fld('position','Position you are applying for','text','e.g. Process Quality Engineer')}
  <div class="row">${fld('dob','Date of birth')}${fld('gender','Gender')}</div><div class="row">${fld('phone','Phone','tel')}${fld('email','Email','email')}</div>${fld('address','Address')}${fld('link','LinkedIn or website','text','linkedin.com/in/...')}`);
  h+=blk('pro','Profile',`${fld('profile','Short summary','area','2 to 4 lines about your experience and strengths')}<div class="hint">Each new line is shown as its own line. Start a line with "- " for a main point. For a sub-point with a round dot, press "&bull; Bullet", or Ctrl + . (Cmd + . on Mac), or type "* " at the start of a line. Press Enter to start the next bullet, Enter twice to stop. Dot lines right under a "- " line are indented beneath it.</div>`);
- h+=blk('sk','Skills',`${d.skills.map((s,i)=>`<div class="skr"><input type="text" data-p="skills.${i}.name" value="${esc(s.name)}" aria-label="Skill"><div class="lv" role="group" aria-label="Level">${[1,2,3,4,5].map(n=>`<button data-a="lvl" data-i="${i}" data-v="${n}" class="${n<=lvl(s.level)?'on':''}" title="${n} - ${LV[n-1]}" aria-label="Level ${n}: ${LV[n-1]}"></button>`).join('')}<span>${LV[lvl(s.level)-1]}</span></div><button class="ib del" data-a="delskill" data-i="${i}" aria-label="Remove skill">&#x2715;</button></div>`).join('')}<button class="add" data-a="addskill">+ Add skill</button><div class="hint">Click the boxes to set a level from 1 (Beginner) to 5 (Expert).</div><div class="sugin" id="sug"></div>`);
+ h+=blk('sk','Skills',`${d.skills.map((s,i)=>`<div class="skr" data-sk="${i}"><span class="grip" title="Drag to reorder" aria-hidden="true">&#8942;&#8942;</span><input type="text" data-p="skills.${i}.name" value="${esc(s.name)}" aria-label="Skill"><div class="lv" role="group" aria-label="Level">${[1,2,3,4,5].map(n=>`<button data-a="lvl" data-i="${i}" data-v="${n}" class="${n<=lvl(s.level)?'on':''}" title="${n} - ${LV[n-1]}" aria-label="Level ${n}: ${LV[n-1]}"></button>`).join('')}<span>${LV[lvl(s.level)-1]}</span></div><button class="ib mvb" data-a="skup" data-i="${i}" aria-label="Move up" title="Move up"${i?'':' disabled'}>&#8593;</button><button class="ib mvb" data-a="skdown" data-i="${i}" aria-label="Move down" title="Move down"${i<d.skills.length-1?'':' disabled'}>&#8595;</button><button class="ib del" data-a="delskill" data-i="${i}" aria-label="Remove skill">&#x2715;</button></div>`).join('')}<button class="add" data-a="addskill">+ Add skill</button><div class="hint">Click the boxes to set a level from 1 (Beginner) to 5 (Expert). Use the arrows (or drag the &#8942;&#8942; handle) to change the order: skills show on the CV in this order, so put the one you want to stand out first.</div><div class="sugin" id="sug"></div>`);
  d.sections.forEach((s,si)=>{
   h+=blk('s'+si,esc(s.title||'Untitled section'),`<div class="ctl"><button class="ib" data-a="secup" data-i="${si}" aria-label="Move section up">&#8593;</button><button class="ib" data-a="secdown" data-i="${si}" aria-label="Move section down">&#8595;</button><button class="ib del" data-a="delsec" data-i="${si}">Delete section</button></div>
   <div class="row">${fld(`sections.${si}.title`,'Section title')}<label class="f">Icon<select data-p="sections.${si}.icon">${Object.keys(IC).filter(k=>!['cal','phone','mail','pin','link'].includes(k)).map(k=>`<option value="${k}"${s.icon===k?' selected':''}>${k}</option>`).join('')}</select></label></div>
@@ -592,6 +594,12 @@ function changed(structural){
 const ed=$('#editor');
 ed.addEventListener('toggle',e=>{const d=e.target.closest('details');if(!d)return;d.open?openSet.add(d.dataset.id):openSet.delete(d.dataset.id)},true);
 ed.addEventListener('mousedown',e=>{if(e.target.closest('[data-bul]'))e.preventDefault()});
+ed.addEventListener('pointerdown',e=>{const g=e.target.closest('.skr .grip');if(!g)return;e.preventDefault();const row=g.parentElement,from=+row.dataset.sk;row.classList.add('drag');let to=from;
+ const rows=[...ed.querySelectorAll('.skr')];
+ const move=ev=>{to=rows.length;for(const r of rows){const b=r.getBoundingClientRect();if(ev.clientY<b.top+b.height/2){to=+r.dataset.sk;break}}rows.forEach(r=>r.classList.toggle('over',+r.dataset.sk===to&&to!==from&&to!==from+1))};
+ const up=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);rows.forEach(r=>r.classList.remove('drag','over'));
+  if(to!==from&&to!==from+1){const sk=S.data.skills;const [x]=sk.splice(from,1);sk.splice(to>from?to-1:to,0,x);changed(true);histCommit()}};
+ document.addEventListener('pointermove',move);document.addEventListener('pointerup',up)});
 ed.addEventListener('click',e=>{const b=e.target.closest('[data-bul]');if(!b)return;e.preventDefault();const ta=b.closest('label').querySelector('textarea');if(ta)togBul(ta)});
 // keyboard: Ctrl+. / Cmd+. toggles a bullet; Enter on a bullet line starts the next bullet; "* " at line start becomes "• "
 ed.addEventListener('keydown',e=>{const ta=e.target;if(ta.tagName!=='TEXTAREA')return;
@@ -635,6 +643,7 @@ ed.addEventListener('click',async e=>{
   case 'delskill':{const n=d.skills[i]?.name;d.skills.splice(i,1);changed(true);histCommit();toast(`Skill${n?' "'+n+'"':''} deleted.`,'Undo',undo);break}
   case 'adden':d.sections[i].entries.push({title:'',subtitle:'',date:'',details:''});openSet.add('s'+i);changed(true);ed.querySelector(`[data-p="sections.${i}.entries.${d.sections[i].entries.length-1}.title"]`)?.focus();break;
   case 'delen':{const n=d.sections[i].entries[j]?.title;d.sections[i].entries.splice(j,1);changed(true);histCommit();toast(`Entry${n?' "'+n+'"':''} deleted.`,'Undo',undo);break}
+  case 'skup':case 'skdown':if(mv(d.skills,i,a==='skup'?-1:1)){changed(true);histCommit()}break;
   case 'enup':case 'endown':if(mv(d.sections[i].entries,j,a==='enup'?-1:1))changed(true);break;
   case 'secup':case 'secdown':{const di=a==='secup'?-1:1;if(mv(d.sections,i,di)){const o=openSet.has('s'+i);openSet.delete('s'+i);if(o)openSet.add('s'+(i+di));changed(true)}break}
   case 'delsec':{const n=d.sections[i].title;d.sections.splice(i,1);changed(true);histCommit();toast(`Section "${n||'Untitled'}" deleted.`,'Undo',undo);break}
