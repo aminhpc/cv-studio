@@ -431,7 +431,13 @@ const lines=t=>{let dash=false;return String(t||'').split('\n').map(s=>s.trim())
  dash=false;return `<div class="ln">${esc(s)}</div>`}).join('')};
 const initials=n=>esc(String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(-2).join('').toUpperCase());
 const photo=d=>/^data:image\//.test(d.photo||'')?`<div class="ph" style="background-image:url('${d.photo.replace(/'/g,'%27')}')"></div>`:'';
-const contacts=d=>[['dob','cal'],['gender','user'],['phone','phone'],['email','mail'],['address','pin'],['link','link']].filter(([k])=>String(d[k]||'').trim()).map(([k,i])=>({v:d[k],i}));
+const contacts=d=>[['dob','cal'],['gender','user'],['phone','phone'],['email','mail'],['address','pin'],['link','link']].filter(([k])=>String(d[k]||'').trim()).map(([k,i])=>({v:d[k],i,k}));
+// contact text: email gets a break point after @ and is shrunk to fit one line (fitEm)
+const ctv=c=>c.k==='email'?`<span class="em" data-br="@">${esc(c.v)}</span>`:c.k==='link'?`<span class="em" data-br="/">${esc(c.v)}</span>`:esc(c.v);
+function fitEm(root){root.querySelectorAll('.em').forEach(el=>{el.style.fontSize='';el.style.whiteSpace='';el.textContent=el.textContent;const box=el.closest('.t-sidebar .ct,.t-slate .ct,.t-timeline .cts>div');if(!box)return;
+ el.style.whiteSpace='nowrap';el.style.display='inline-block';const bs=getComputedStyle(box),br=box.getBoundingClientRect(),er=el.getBoundingClientRect();
+ const avail=(br.right-parseFloat(bs.paddingRight)*(br.width/box.offsetWidth||1))-er.left-0.5;el.style.display='';
+ if(er.width<=avail)return;const r=avail/er.width;if(r>=0.74){el.style.fontSize=(r*0.99*100).toFixed(1)+'%'}else{el.style.whiteSpace='';const ch=el.dataset.br,t=el.textContent;el.innerHTML='';t.split(ch).forEach((x,i,a)=>{el.append(x+(i<a.length-1?ch:''));if(i<a.length-1)el.append(document.createElement('wbr'))})}})}
 const entry=e=>`<div class="en"><div class="eh"><span class="et">${esc(e.title)}</span>${e.date?`<span class="ed">${esc(e.date)}</span>`:''}</div>${e.subtitle?`<div class="es">${esc(e.subtitle)}</div>`:''}<div class="ex">${lines(e.details)}</div></div>`;
 const secs=d=>d.sections.filter(s=>s.title||s.entries.length);
 const lvl=v=>Math.max(1,Math.min(5,Math.round((+v||0)/20)));
@@ -440,11 +446,11 @@ const bars=d=>d.skills.filter(s=>s.name).map(s=>`<div class="sk"><div>${esc(s.na
 
 /* ---------- template registry: add a new layout by adding one entry ---------- */
 const TEMPLATES=[
- {id:'sidebar',name:'Blue Sidebar',accent:'#3280bc',font:'',render:(d)=>`<div class="sb"><div class="sbh">${photo(d)}<div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div></div><div class="sbb">${contacts(d).map(c=>`<div class="ct">${icon(c.i,'#fff',13)}<span>${esc(c.v)}</span></div>`).join('')}${d.profile.trim()?`<div class="sh">Profile</div>${lines(d.profile)}`:''}${d.skills.some(s=>s.name)?`<div class="sh">Skills</div>${bars(d)}`:''}</div></div><div class="mn">${secs(d).map(s=>`<div class="sec"><div class="st"><span>${icon(s.icon,'#fff',17)}</span><h2>${esc(s.title)}</h2></div>${s.entries.map(entry).join('')}</div>`).join('')}</div>`},
- {id:'classic',name:'Classic',accent:'#1f3a5f',font:'',render:(d)=>`<div class="hd">${photo(d)}<div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div><div class="cts">${contacts(d).map(c=>`<span>${esc(c.v)}</span>`).join('')}</div></div>${d.profile.trim()?`<h2>Summary</h2>${lines(d.profile)}`:''}${secs(d).map(s=>`<h2>${esc(s.title)}</h2>${s.entries.map(entry).join('')}`).join('')}${d.skills.some(s=>s.name)?`<h2>Skills</h2><div class="sks">${d.skills.filter(s=>s.name).map(s=>`<div>${esc(s.name)}</div>`).join('')}</div>`:''}`},
- {id:'header',name:'Modern Header',accent:'#0f766e',font:'',render:(d)=>`<div class="hd">${photo(d)}<div><div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div><div class="cts">${contacts(d).map(c=>`<span class="ct">${icon(c.i,'#fff',12)}${esc(c.v)}</span>`).join('')}</div></div></div><div class="bdy"><div class="mn">${secs(d).map(s=>`<div class="sec"><h2>${esc(s.title)}</h2>${s.entries.map(entry).join('')}</div>`).join('')}</div><div class="sd">${d.profile.trim()?`<div class="sec"><h2>Profile</h2>${lines(d.profile)}</div>`:''}${d.skills.some(s=>s.name)?`<div class="sec"><h2>Skills</h2>${bars(d)}</div>`:''}</div></div>`},
- {id:'timeline',name:'Timeline',accent:'#c2410c',font:'',render:(d)=>`<div class="hd">${photo(d)}<div><div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div></div><div class="cts">${contacts(d).map(c=>`<div>${esc(c.v)}</div>`).join('')}</div></div>${d.profile.trim()?`<div class="sec"><h2><span></span>Profile</h2><div class="full">${lines(d.profile)}</div></div>`:''}${secs(d).map(s=>`<div class="sec"><h2><span></span>${esc(s.title)}</h2>${s.entries.map(e=>`<div class="row2"><div class="dt">${esc(e.date)}</div><div class="bx"><div class="et">${esc(e.title)}</div>${e.subtitle?`<div class="es">${esc(e.subtitle)}</div>`:''}${lines(e.details)}</div></div>`).join('')}</div>`).join('')}${d.skills.some(s=>s.name)?`<div class="sec"><h2><span></span>Skills</h2><div class="full chips">${d.skills.filter(s=>s.name).map(s=>`<span>${esc(s.name)}</span>`).join('')}</div></div>`:''}`},
- {id:'slate',name:'Dark Sidebar',accent:'#0ea5e9',font:'',render:(d)=>`<div class="mn"><div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div>${d.profile.trim()?`<div class="sec"><h2>Profile</h2>${lines(d.profile)}</div>`:''}${secs(d).map(s=>`<div class="sec"><h2>${esc(s.title)}</h2>${s.entries.map(entry).join('')}</div>`).join('')}</div><div class="sb">${photo(d)}<div class="sec"><h2>Contact</h2>${contacts(d).map(c=>`<div class="ct">${icon(c.i,'#9fb3c8',13)}<span>${esc(c.v)}</span></div>`).join('')}</div>${d.skills.some(s=>s.name)?`<div class="sec"><h2>Skills</h2>${bars(d)}</div>`:''}</div>`}
+ {id:'sidebar',name:'Blue Sidebar',accent:'#3280bc',font:'',render:(d)=>`<div class="sb"><div class="sbh">${photo(d)}<div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div></div><div class="sbb">${contacts(d).map(c=>`<div class="ct">${icon(c.i,'#fff',13)}<span>${ctv(c)}</span></div>`).join('')}${d.profile.trim()?`<div class="sh">Profile</div>${lines(d.profile)}`:''}${d.skills.some(s=>s.name)?`<div class="sh">Skills</div>${bars(d)}`:''}</div></div><div class="mn">${secs(d).map(s=>`<div class="sec"><div class="st"><span>${icon(s.icon,'#fff',17)}</span><h2>${esc(s.title)}</h2></div>${s.entries.map(entry).join('')}</div>`).join('')}</div>`},
+ {id:'classic',name:'Classic',accent:'#1f3a5f',font:'',render:(d)=>`<div class="hd">${photo(d)}<div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div><div class="cts">${contacts(d).map(c=>`<span>${ctv(c)}</span>`).join('')}</div></div>${d.profile.trim()?`<h2>Summary</h2>${lines(d.profile)}`:''}${secs(d).map(s=>`<h2>${esc(s.title)}</h2>${s.entries.map(entry).join('')}`).join('')}${d.skills.some(s=>s.name)?`<h2>Skills</h2><div class="sks">${d.skills.filter(s=>s.name).map(s=>`<div>${esc(s.name)}</div>`).join('')}</div>`:''}`},
+ {id:'header',name:'Modern Header',accent:'#0f766e',font:'',render:(d)=>`<div class="hd">${photo(d)}<div><div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div><div class="cts">${contacts(d).map(c=>`<span class="ct">${icon(c.i,'#fff',12)}${ctv(c)}</span>`).join('')}</div></div></div><div class="bdy"><div class="mn">${secs(d).map(s=>`<div class="sec"><h2>${esc(s.title)}</h2>${s.entries.map(entry).join('')}</div>`).join('')}</div><div class="sd">${d.profile.trim()?`<div class="sec"><h2>Profile</h2>${lines(d.profile)}</div>`:''}${d.skills.some(s=>s.name)?`<div class="sec"><h2>Skills</h2>${bars(d)}</div>`:''}</div></div>`},
+ {id:'timeline',name:'Timeline',accent:'#c2410c',font:'',render:(d)=>`<div class="hd">${photo(d)}<div><div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div></div><div class="cts">${contacts(d).map(c=>`<div>${ctv(c)}</div>`).join('')}</div></div>${d.profile.trim()?`<div class="sec"><h2><span></span>Profile</h2><div class="full">${lines(d.profile)}</div></div>`:''}${secs(d).map(s=>`<div class="sec"><h2><span></span>${esc(s.title)}</h2>${s.entries.map(e=>`<div class="row2"><div class="dt">${esc(e.date)}</div><div class="bx"><div class="et">${esc(e.title)}</div>${e.subtitle?`<div class="es">${esc(e.subtitle)}</div>`:''}${lines(e.details)}</div></div>`).join('')}</div>`).join('')}${d.skills.some(s=>s.name)?`<div class="sec"><h2><span></span>Skills</h2><div class="full chips">${d.skills.filter(s=>s.name).map(s=>`<span>${esc(s.name)}</span>`).join('')}</div></div>`:''}`},
+ {id:'slate',name:'Dark Sidebar',accent:'#0ea5e9',font:'',render:(d)=>`<div class="mn"><div class="nm">${esc(d.name)}</div><div class="po">${esc(d.position)}</div>${d.profile.trim()?`<div class="sec"><h2>Profile</h2>${lines(d.profile)}</div>`:''}${secs(d).map(s=>`<div class="sec"><h2>${esc(s.title)}</h2>${s.entries.map(entry).join('')}</div>`).join('')}</div><div class="sb">${photo(d)}<div class="sec"><h2>Contact</h2>${contacts(d).map(c=>`<div class="ct">${icon(c.i,'#9fb3c8',13)}<span>${ctv(c)}</span></div>`).join('')}</div>${d.skills.some(s=>s.name)?`<div class="sec"><h2>Skills</h2>${bars(d)}</div>`:''}</div>`}
 ];
 const FONTS=[['','Template default'],['"Roboto Condensed",Arial,sans-serif','Roboto Condensed'],['Roboto,Arial,sans-serif','Roboto'],['Inter,Arial,sans-serif','Inter'],['Lato,Arial,sans-serif','Lato'],['Montserrat,Arial,sans-serif','Montserrat'],['Manrope,Arial,sans-serif','Manrope'],['"Source Serif 4",Georgia,serif','Source Serif 4']];
 const SWATCHES=['#3280bc','#1f3a5f','#0f766e','#15803d','#c2410c','#b91c1c','#7c3aed','#be185d','#0ea5e9','#374151'];
@@ -503,6 +509,7 @@ function renderCV(){
  const {t,a,font}=look();const at=cvAttrs(t,a,font,S.density);
  cvEl.className=at.cls;cvEl.setAttribute('style',at.style);
  cvEl.innerHTML=t.render(S.data);
+ fitEm(cvEl);
  cvEl.style.minHeight=PAGE_H+'px';
  const h=cvEl.scrollHeight,pages=Math.max(1,Math.ceil((h-4)/PAGE_H));
  cvEl.style.minHeight=pages*PAGE_H+'px';
@@ -516,6 +523,7 @@ function fit(){
  pw.style.width=PAGE_W*scale+'px';pw.style.height=cvEl.offsetHeight*scale+'px';
 }
 const fitObs=new ResizeObserver(()=>fit());fitObs.observe(vp);
+if(document.fonts){document.fonts.ready.then(()=>fitEm(cvEl));document.fonts.addEventListener('loadingdone',()=>fitEm(cvEl))}
 
 /* ---------- template bar + suggestions ---------- */
 function renderTplBar(){
@@ -739,6 +747,7 @@ async function makePdf(){
   const off=$('#offscreen');off.innerHTML=`<div class="${at.cls}" style="${at.style}">${t.render(S.data)}</div>`;
   const node=off.firstChild;
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  fitEm(node);
   const H=Math.max(PAGE_H,node.scrollHeight);node.style.height=H+'px';
   const base=node.getBoundingClientRect();
   // collect words + line boxes for page breaks and an invisible text layer (selectable / ATS-searchable)
